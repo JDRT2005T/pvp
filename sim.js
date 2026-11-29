@@ -17,101 +17,99 @@ export const MAPA = {
 const RADIO = 24, VEL = 205, CAJA_VIDA = 90, CAJA_R = 22;
 const nuevasCajas = () => MAPA.cajas.map(([x, y]) => ({ x, y, vida: CAJA_VIDA, listo: 0 }));
 export const DURACION = 180, KOS_GANAR = 10, NIVEL_MAX = 9;
-export const XP_NIVEL = [0, 0, 60, 140, 240, 360, 500, 670, 860, 1080];   // XP para llegar a cada nivel
-export const EVOLUCION = [4, 7];                                           // niveles donde evoluciona
-export const ELECCION = { s1: 1, s2: 3 };                                  // nivel donde escoges cada ataque
-export const MEJORA_ATAQUE = { s1: 5, s2: 6 };                              // nivel donde tu ataque se vuelve "+"
-export const NIVEL_DEF = 8;                                                 // nivel del ataque definitivo
+// 3 barras: vida, especial (llena = ataque especial) y evolución (llena = evoluciona a la forma grande)
+export const ESPECIAL = { pega: .06, recibe: .03, solo: .45 };        // cuánto sube la barra especial
+export const EVO = { pega: .025, pegaSalvaje: .02, ko: 22, salvajeChico: 12, salvajeGrande: 35, ayuda: 5, solo: .25, pierde: .3 };
 export const SALVAJES = {
   chico: { nombre: 'Cucarrón', vida: 260, dano: 8, xp: 45, vuelve: 25 },
   grande: { nombre: 'Rey Morrocoy', vida: 1100, dano: 18, xp: 160, vuelve: 45 },
 };
 
 // t: proyectil | area | linea | dash | blink | escudo | invis | gancho | nova | cadena | cura
+// Cada criatura tiene 2 formas (antes y después de evolucionar) y cada forma tiene SUS PROPIOS ataques:
+// b = ataque normal, s1 y s2 = poderes con recarga, def = ataque especial (se usa cuando la barra especial está llena)
+// t: proyectil | area | linea | haz | dash | salto | blink | escudo | invis | gancho | nova | cadena | cura | excavar
 export const ESPECIES = {
   fuego: {
-    tipo: 'Fuego', nombres: ['Lagartín', 'Brasagarto', 'Volcalagarto'], color: '#ff6a2b', color2: '#ffd166', piel: '#e8572a', panza: '#ffd9a0', rango: 280,
+    tipo: 'Fuego', nombres: ['Lagartín', 'Volcalagarto'], sprites: ['fuego1', 'fuego3'], color: '#ff6a2b', color2: '#ffd166', rango: 280,
     vida: 310, vel: 1.03, rol: 'Ataca de lejos',
-    b: { nombre: 'Ascuas', t: 'proyectil', cd: .55, dano: 25, vel: 640, dura: .6, r: 11 },
-    s1: {
-      a: { nombre: 'Lanzallamas', t: 'haz', cd: 6.5, dano: 75, largo: 360, ancho: 22, dura: .8, quema: [2, 10], mas: { dano: 100, largo: 420 } },
-      b: { nombre: 'Bomba ígnea', t: 'area', cd: 7, dano: 70, alcance: 380, r: 105, espera: .55, quema: [3, 10], mas: { r: 135, dano: 90 } },
-    },
-    s2: {
-      a: { nombre: 'Salto llameante', t: 'salto', cd: 7, dano: 55, alcance: 300, r: 95, dura: .6, quema: [2, 10], mas: { dano: 80, r: 115 } },
-      b: { nombre: 'Escudo de brasas', t: 'escudo', cd: 9, escudo: 120, dura: 3.5, mas: { escudo: 180 } },
-    },
-    def: { nombre: 'ERUPCIÓN', t: 'area', dano: 190, alcance: 480, r: 200, espera: .9, quema: [3, 18] },
+    formas: [
+      { b: { nombre: 'Ascuas', t: 'proyectil', cd: .55, dano: 24, vel: 640, dura: .6, r: 11 },
+        s1: { nombre: 'Lanzallamas', t: 'haz', cd: 6.5, dano: 70, largo: 330, ancho: 20, dura: .8, quema: [2, 10] },
+        s2: { nombre: 'Salto llameante', t: 'salto', cd: 7, dano: 50, alcance: 280, r: 90, dura: .6, quema: [2, 10] },
+        def: { nombre: 'BOMBA ÍGNEA', t: 'area', dano: 120, alcance: 380, r: 130, espera: .6, quema: [3, 12] } },
+      { b: { nombre: 'Magma', t: 'proyectil', cd: .55, dano: 34, vel: 620, dura: .65, r: 15, quema: [2, 10] },
+        s1: { nombre: 'Cono infernal', t: 'haz', cd: 6, dano: 115, largo: 430, ancho: 30, dura: 1, quema: [3, 12] },
+        s2: { nombre: 'Salto volcánico', t: 'salto', cd: 6.5, dano: 90, alcance: 340, r: 125, dura: .65, quema: [3, 12] },
+        def: { nombre: 'ERUPCIÓN', t: 'area', dano: 200, alcance: 480, r: 200, espera: .9, quema: [3, 18] } },
+    ],
   },
   agua: {
-    tipo: 'Agua', nombres: ['Chigüi', 'Chigüirón', 'Diluvión'], color: '#3fa7ff', color2: '#bfe6ff', piel: '#9b6b43', panza: '#d9b48a', rango: 105,
+    tipo: 'Agua', nombres: ['Chigüi', 'Diluvión'], sprites: ['agua1', 'agua3'], color: '#3fa7ff', color2: '#bfe6ff', rango: 105,
     vida: 420, vel: 1, defensa: .85, rol: 'Aguanta mucho',
-    b: { nombre: 'Cabezazo', t: 'dash', corto: true, cd: .55, dano: 38, largo: 115, dura: .16 },
-    s1: {
-      a: { nombre: 'Chorro', t: 'haz', cd: 6.5, dano: 68, largo: 360, ancho: 22, dura: .8, lento: [.8, .2], mas: { dano: 90, largo: 420 } },
-      b: { nombre: 'Ola', t: 'nova', cd: 6.5, dano: 55, r: 170, espera: .2, lento: [1.5, .4], mas: { r: 210, dano: 75 } },
-    },
-    s2: {
-      a: { nombre: 'Burbuja', t: 'escudo', cd: 8, escudo: 170, dura: 4, mas: { escudo: 240 } },
-      b: { nombre: 'Remolino', t: 'gancho', cd: 7, dano: 40, vel: 820, dura: .5, r: 16, mas: { dano: 65 } },
-    },
-    def: { nombre: 'DILUVIO', t: 'nova', dano: 150, r: 300, espera: .3, aturde: 1.4 },
+    formas: [
+      { b: { nombre: 'Cabezazo', t: 'dash', corto: true, cd: .55, dano: 36, largo: 115, dura: .16 },
+        s1: { nombre: 'Chorro', t: 'haz', cd: 6.5, dano: 65, largo: 340, ancho: 20, dura: .8, lento: [.8, .2] },
+        s2: { nombre: 'Burbuja', t: 'escudo', cd: 8, escudo: 150, dura: 4 },
+        def: { nombre: 'OLA', t: 'nova', dano: 110, r: 190, espera: .2, lento: [1.5, .4] } },
+      { b: { nombre: 'Golpe de marea', t: 'dash', corto: true, cd: .55, dano: 54, largo: 135, dura: .17 },
+        s1: { nombre: 'Remolino', t: 'gancho', cd: 6, dano: 70, vel: 820, dura: .5, r: 16 },
+        s2: { nombre: 'Chorro gigante', t: 'haz', cd: 6, dano: 110, largo: 420, ancho: 30, dura: .9, lento: [1, .25] },
+        def: { nombre: 'DILUVIO', t: 'nova', dano: 160, r: 300, espera: .3, aturde: 1.4 } },
+    ],
   },
   planta: {
-    tipo: 'Planta', nombres: ['Armadi', 'Musgadillo', 'Ceibarmor'], color: '#57c25a', color2: '#d8ffb8', piel: '#a08b6a', panza: '#e9dcb8', rango: 95,
+    tipo: 'Planta', nombres: ['Armadi', 'Ceibarmor'], sprites: ['planta1', 'planta3'], color: '#57c25a', color2: '#d8ffb8', rango: 95,
     vida: 345, vel: 1.03, defensa: .95, rol: 'Pelea de cerca',
-    b: { nombre: 'Arañazo', t: 'dash', corto: true, cd: .48, dano: 31, largo: 105, dura: .14 },
-    s1: {
-      a: { nombre: 'Rodada', t: 'dash', cd: 6.5, dano: 55, largo: 320, aturde: .35, mas: { dano: 85, largo: 360 } },
-      b: { nombre: 'Látigo cepa', t: 'linea', cd: 5.5, dano: 55, largo: 300, ancho: 30, aturde: .7, mas: { dano: 75, aturde: 1 } },
-    },
-    s2: {
-      a: { nombre: 'Fotosíntesis', t: 'cura', cd: 10, cura: .3, mas: { cura: .42 } },
-      b: { nombre: 'Excavar', t: 'excavar', cd: 8, dura: 1.1, dano: 70, r: 120, aturde: .6, mas: { dano: 95, r: 145 } },
-    },
-    def: { nombre: 'CEIBA GIGANTE', t: 'area', dano: 160, alcance: 380, r: 190, espera: .6, aturde: 1.2, curaYo: .3 },
+    formas: [
+      { b: { nombre: 'Arañazo', t: 'dash', corto: true, cd: .48, dano: 30, largo: 105, dura: .14 },
+        s1: { nombre: 'Rodada', t: 'dash', cd: 6.5, dano: 50, largo: 300, aturde: .35 },
+        s2: { nombre: 'Fotosíntesis', t: 'cura', cd: 10, cura: .28 },
+        def: { nombre: 'LÁTIGO CEPA', t: 'linea', dano: 120, largo: 340, ancho: 34, aturde: 1 } },
+      { b: { nombre: 'Golpe de tronco', t: 'dash', corto: true, cd: .5, dano: 48, largo: 115, dura: .15 },
+        s1: { nombre: 'Rodada pesada', t: 'dash', cd: 6, dano: 90, largo: 360, aturde: .5 },
+        s2: { nombre: 'Excavar', t: 'excavar', cd: 7, dura: 1.1, dano: 100, r: 150, aturde: .8 },
+        def: { nombre: 'CEIBA GIGANTE', t: 'area', dano: 190, alcance: 380, r: 200, espera: .6, aturde: 1.2, curaYo: .3 } },
+    ],
   },
   rayo: {
-    tipo: 'Rayo', nombres: ['Tití', 'Chispatití', 'Tormentití'], color: '#ffd21f', color2: '#fff6b0', piel: '#c9a36b', panza: '#fff0d0', rango: 260,
-    vida: 310, vel: 1.12, rol: 'Rápido y escurridizo',
-    b: { nombre: 'Chispa', t: 'proyectil', cd: .36, dano: 19, vel: 950, dura: .5, r: 12 },
-    s1: {
-      a: { nombre: 'Rayo', t: 'linea', cd: 5, dano: 70, largo: 480, ancho: 26, aturde: .4, mas: { dano: 85 } },
-      b: { nombre: 'Chispazo', t: 'cadena', cd: 6, dano: 50, alcance: 380, max: 2, aturde: .3, mas: { max: 3, dano: 60 } },
-    },
-    s2: {
-      a: { nombre: 'Destello', t: 'blink', cd: 6, largo: 250, mas: { largo: 300 } },
-      b: { nombre: 'Camuflaje', t: 'invis', cd: 10, dura: 3, vel: 1.3, mas: { dura: 4 } },
-    },
-    def: { nombre: 'TORMENTA', t: 'cadena', dano: 120, alcance: 560, max: 5, aturde: 1 },
+    tipo: 'Rayo', nombres: ['Tití', 'Tormentití'], sprites: ['rayo1', 'rayo3'], color: '#ffd21f', color2: '#fff6b0', rango: 260,
+    vida: 300, vel: 1.12, rol: 'Rápido y escurridizo',
+    formas: [
+      { b: { nombre: 'Chispa', t: 'proyectil', cd: .38, dano: 18, vel: 950, dura: .5, r: 12 },
+        s1: { nombre: 'Destello', t: 'blink', cd: 6, largo: 250 },
+        s2: { nombre: 'Rayo', t: 'linea', cd: 5.5, dano: 60, largo: 450, ancho: 24, aturde: .4 },
+        def: { nombre: 'CHISPAZO', t: 'cadena', dano: 90, alcance: 420, max: 3, aturde: .5 } },
+      { b: { nombre: 'Bola eléctrica', t: 'proyectil', cd: .4, dano: 30, vel: 900, dura: .55, r: 15 },
+        s1: { nombre: 'Rayo', t: 'linea', cd: 4.5, dano: 95, largo: 500, ancho: 28, aturde: .5 },
+        s2: { nombre: 'Camuflaje', t: 'invis', cd: 9, dura: 3.5, vel: 1.35 },
+        def: { nombre: 'TORMENTA', t: 'cadena', dano: 130, alcance: 560, max: 5, aturde: 1 } },
+    ],
   },
 };
 export const MEJORAS = {
   v: { nombre: 'Vida', texto: '+5% vida', max: 5 },
   d: { nombre: 'Daño', texto: '+4% daño', max: 5 },
   r: { nombre: 'Recarga', texto: '−4% tiempo de ataques', max: 5 },
-  a: { nombre: 'Definitivo', texto: '+10% carga del definitivo', max: 5 },
+  a: { nombre: 'Especial', texto: '+10% carga del ataque especial', max: 5 },
 };
 export const costoMejora = n => 40 * (n + 1);
 
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-export const etapa = p => p.nivel >= EVOLUCION[1] ? 2 : p.nivel >= EVOLUCION[0] ? 1 : 0;
+export const etapa = p => p.etapa ? 1 : 0;
 export const nombreDe = p => p.salvaje ? SALVAJES[p.tipo].nombre : ESPECIES[p.especie].nombres[etapa(p)];
 // un ataque ya escogido, con su versión "+" si ya llegó al nivel
 export function ataque(p, k) {
-  const E = ESPECIES[p.especie];
-  if (k === 'b') return E.b;
-  if (k === 'def') return E.def;
-  const op = p.elige?.[k]; if (!op) return null;
-  const s = E[k][op];
-  return p.nivel >= MEJORA_ATAQUE[k] ? { ...s, ...s.mas, mejorado: true } : s;
+  const f = ESPECIES[p.especie]?.formas[etapa(p)];
+  return f ? f[k] || null : null;
 }
 function stats(p) {
   const E = ESPECIES[p.especie], m = p.mej || {}, et = etapa(p);
-  p.max = Math.round(E.vida * (1 + .1 * (p.nivel - 1)) * (1 + .05 * (m.v || 0)) * (1 + .06 * et));
-  p.fuerza = (1 + .07 * (p.nivel - 1)) * (1 + .04 * (m.d || 0)) * (1 + .05 * et);
-  p.r = RADIO * (1 + .14 * et);
+  p.max = Math.round(E.vida * (et ? 1.6 : 1) * (1 + .05 * (m.v || 0)));
+  p.fuerza = (et ? 1.35 : 1) * (1 + .04 * (m.d || 0));
+  p.r = RADIO * (et ? 1.3 : 1);
+  p.nivel = et + 1;   // para mostrar "forma 1 / forma 2"
 }
 export function nuevoMundo(sala) {
   const w = { sala, t: 0, fase: 'lobby', fin: 0, cuenta: 0, sig: 1, jug: {}, proy: [], areas: [], haces: [], bayas: [], cajas: nuevasCajas(), ev: [], ganador: null, ronda: 0 };
@@ -134,7 +132,7 @@ export function agregarJugador(w, id, datos) {
   w.jug[id] = p; return p;
 }
 export const quitarJugador = (w, id) => { delete w.jug[id]; };
-function reiniciar(p) { Object.assign(p, { nivel: 1, xp: 0, elige: { s1: null, s2: null }, def: 0, kos: 0, muertes: 0, dano: 0, defVeces: 0 }); stats(p); }
+function reiniciar(p) { Object.assign(p, { etapa: 0, evo: 0, def: 0, kos: 0, muertes: 0, dano: 0, defVeces: 0 }); stats(p); }
 const jugadores = w => Object.values(w.jug).filter(p => !p.salvaje);
 function renacer(w, p) {
   const otros = jugadores(w).filter(o => o !== p && !o.muerto);
@@ -149,18 +147,22 @@ export function empezar(w) {
   for (const p of jugadores(w)) { reiniciar(p); p.muerto = 0; renacer(w, p); }
 }
 
-// ---------- experiencia y niveles ----------
-function darXp(w, p, n) {
-  if (!p || p.salvaje || p.nivel >= NIVEL_MAX) return;
-  p.xp += n;
-  while (p.nivel < NIVEL_MAX && p.xp >= XP_NIVEL[p.nivel + 1]) {
-    const et = etapa(p), vidaAntes = p.max;
-    p.nivel++; stats(p);
-    p.vida = Math.min(p.max, p.vida + (p.max - vidaAntes) + p.max * .15);
-    w.ev.push({ t: 'nivel', id: p.id, n: p.nivel });
-    if (etapa(p) > et) { p.vida = Math.min(p.max, p.vida + p.max * .3); w.ev.push({ t: 'evoluciona', id: p.id, nombre: nombreDe(p) }); }
-    if (p.nivel === NIVEL_DEF) w.ev.push({ t: 'defListo', id: p.id });
+// ---------- barras: evolución y especial ----------
+function darEvo(w, p, n) {
+  if (!p || p.salvaje || p.etapa) return;
+  p.evo = Math.min(100, (p.evo || 0) + n);
+  if (p.evo >= 100) {   // ¡evoluciona! más grande, más fuerte y con otros ataques
+    const vidaAntes = p.max;
+    p.etapa = 1; p.evo = 100; stats(p);
+    p.vida = Math.min(p.max, p.vida + (p.max - vidaAntes) + p.max * .3);
+    p.cd = { b: 0, s1: 0, s2: 0 };
+    w.ev.push({ t: 'evoluciona', id: p.id, nombre: nombreDe(p) });
   }
+}
+function darEspecial(w, p, n) {
+  if (!p || p.salvaje || p.def >= 100) return;
+  p.def = Math.min(100, p.def + n * (1 + .1 * (p.mej?.a || 0)));
+  if (p.def >= 100) w.ev.push({ t: 'defListo', id: p.id });
 }
 // ---------- daño ----------
 function danar(w, de, a, base, opc = {}) {
@@ -173,7 +175,8 @@ function danar(w, de, a, base, opc = {}) {
   a.vida -= d;
   if (de && de !== a) {
     if (!a.salvaje) de.dano += d;
-    if (!de.salvaje) { if (de.nivel >= NIVEL_DEF) de.def = Math.min(100, de.def + d * .06 * (1 + .1 * (de.mej?.a || 0))); darXp(w, de, d * (a.salvaje ? .08 : .12)); }
+    if (!de.salvaje) { darEspecial(w, de, d * ESPECIAL.pega); darEvo(w, de, d * (a.salvaje ? EVO.pegaSalvaje : EVO.pega)); }
+    if (!a.salvaje) darEspecial(w, a, d * ESPECIAL.recibe);
     a.ultimo = de.id; a.ultimoT = w.t;
   }
   if (opc.quema) { a.ef.quema = opc.quema[0]; a.ef.quemaD = opc.quema[1]; a.ef.quemaDe = de?.id; }
@@ -189,14 +192,15 @@ function morir(w, a, de) {
   a.vida = 0; a.ef.invis = 0;
   if (a.salvaje) {
     a.muerto = SALVAJES[a.tipo].vuelve; a.ultimo = null;
-    if (de && !de.salvaje) { darXp(w, de, SALVAJES[a.tipo].xp); if (a.tipo === 'grande') { if (de.nivel >= NIVEL_DEF) de.def = Math.min(100, de.def + 25); for (const o of jugadores(w)) if (o !== de && dist(o.x, o.y, de.x, de.y) < 400 && !o.muerto) darXp(w, o, 20); } }
+    if (de && !de.salvaje) { darEvo(w, de, a.tipo === 'grande' ? EVO.salvajeGrande : EVO.salvajeChico); if (a.tipo === 'grande') { darEspecial(w, de, 30); for (const o of jugadores(w)) if (o !== de && dist(o.x, o.y, de.x, de.y) < 400 && !o.muerto) darEvo(w, o, EVO.ayuda); } }
     w.ev.push({ t: 'koSalvaje', a: a.id, de: de?.id, tipo: a.tipo });
     return;
   }
-  a.muerto = 2.5 + a.nivel * .3; a.muertes++;
-  if (de && de !== a && !de.salvaje) { de.kos++; darXp(w, de, 60 + a.nivel * 18); }
+  a.muerto = 2.5 + (a.etapa ? 1.5 : 0); a.muertes++;
+  if (!a.etapa) a.evo = (a.evo || 0) * (1 - EVO.pierde);   // al caer pierdes parte de la evolución (la forma grande no se pierde)
+  if (de && de !== a && !de.salvaje) { de.kos++; darEvo(w, de, EVO.ko); }
   // los que ayudaron también ganan
-  for (const o of jugadores(w)) if (o !== a && o !== de && !o.muerto && dist(o.x, o.y, a.x, a.y) < 450) darXp(w, o, 15);
+  for (const o of jugadores(w)) if (o !== a && o !== de && !o.muerto && dist(o.x, o.y, a.x, a.y) < 450) darEvo(w, o, EVO.ayuda);
   w.ev.push({ t: 'ko', a: a.id, de: de?.salvaje ? null : de?.id });
   if (w.fase === 'pelea' && de && !de.salvaje && de.kos >= KOS_GANAR) terminar(w);
 }
@@ -231,13 +235,13 @@ function apuntar(w, p, acc, alcance) {   // tocar sin arrastrar = apunta solo al
 }
 function usar(w, p, acc) {
   if (acc.k === 'elegir') {   // escoger ataque nuevo
-    const k = acc.slot; if ((k === 's1' || k === 's2') && !p.elige[k] && p.nivel >= ELECCION[k] && (acc.op === 'a' || acc.op === 'b')) { p.elige[k] = acc.op; w.ev.push({ t: 'aprende', id: p.id, n: ESPECIES[p.especie][k][acc.op].nombre }); }
+    return; const k = acc.slot; if ((k === 's1' || k === 's2') && !p.elige[k] && (acc.op === 'a' || acc.op === 'b')) { p.elige[k] = acc.op; w.ev.push({ t: 'aprende', id: p.id, n: ESPECIES[p.especie][k][acc.op].nombre }); }
     return;
   }
   if (p.muerto || p.ef.aturde > 0 || p.ef.bajo > 0 || p.ef.salto > 0 || w.fase !== 'pelea') return;
   const k = acc.k;
   if (k === 'def') {
-    if (p.nivel < NIVEL_DEF || p.def < 100) return;
+    if (p.def < 100) return;
     p.def = 0; p.defVeces++; p.golpe = .4;
     return lanzar(w, p, ataque(p, 'def'), acc, 'def');
   }
@@ -309,7 +313,7 @@ function empujar(p) {
 // la misma cuenta la usa el teléfono para que tu criatura se mueva sin esperar al anfitrión
 export function velocidad(p) {
   if (p.salvaje) return 150;
-  let v = VEL * (ESPECIES[p.especie]?.vel || 1) * (p.ef.invis > 0 ? p.ef.invisVel || 1.3 : 1) * (1 + .015 * ((p.nivel || 1) - 1));
+  let v = VEL * (ESPECIES[p.especie]?.vel || 1) * (p.ef.invis > 0 ? p.ef.invisVel || 1.3 : 1) * (1 + (p.etapa ? .04 : 0));
   if (p.ef.lento > 0) v *= 1 - p.ef.lentoF;
   if (p.ef.canaliza > 0) v *= .35;          // echando un rayo casi no te mueves
   if (p.ef.bajo > 0) v *= 1.5;              // bajo tierra vas rápido
@@ -358,8 +362,8 @@ export function paso(w, dt, entradas = {}) {
     if (w.fase === 'lobby' || w.fase === 'fin') p.vida = p.max;
     if (p.salvaje) { if (peleando) pensarSalvaje(w, p, dt); continue; }
     if (peleando) {
-      darXp(w, p, dt * 2.2);   // un poquito de experiencia solo por estar
-      if (p.nivel >= NIVEL_DEF && p.def < 100) p.def = Math.min(100, p.def + dt * 1.6 * (1 + .1 * (p.mej?.a || 0)));
+      darEvo(w, p, dt * EVO.solo);           // las barras suben un poquito solas
+      darEspecial(w, p, dt * ESPECIAL.solo);
     }
     if (ef.salto > 0) {
       ef.salto -= dt; const q = Math.min(1, 1 - ef.salto / ef.saltoT);
@@ -409,12 +413,12 @@ export function paso(w, dt, entradas = {}) {
     b.dura -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.x < 0 || b.y < 0 || b.x > MAPA.w || b.y > MAPA.h) b.dura = 0;
     for (const [x, y, r] of MAPA.solidos) if (dist(b.x, b.y, x, y) < r + b.r * .5) { b.dura = 0; w.ev.push({ t: 'choque', x: b.x, y: b.y, e: b.e }); }
-    for (const c of cajasVivas(w)) if (b.dura > 0 && dist(b.x, b.y, c.x, c.y) < CAJA_R + b.r) { golpearCaja(w, c, ESPECIES[b.e].b.dano); b.dura = 0; w.ev.push({ t: 'golpe', x: b.x, y: b.y, e: b.e }); }
+    for (const c of cajasVivas(w)) if (b.dura > 0 && dist(b.x, b.y, c.x, c.y) < CAJA_R + b.r) { golpearCaja(w, c, (de0 => (de0 && ataque(de0, 'b')?.dano) || 20)(w.jug[b.de])); b.dura = 0; w.ev.push({ t: 'golpe', x: b.x, y: b.y, e: b.e }); }
     if (b.dura <= 0) continue;
     const de = w.jug[b.de];
     for (const o of Object.values(w.jug)) {
       if (o.id === b.de || o.muerto || b.golpeados.includes(o.id) || dist(b.x, b.y, o.x, o.y) > b.r + o.r) continue;
-      const s = (de && !de.salvaje && ataque(de, b.k)) || ESPECIES[b.e].b;
+      const s = (de && !de.salvaje && ataque(de, b.k)) || ESPECIES[b.e].formas[0].b;
       danar(w, de, o, s.dano, { quema: s.quema, lento: s.lento, aturde: s.aturde });
       if (s.empuja) { const d = Math.hypot(b.vx, b.vy) || 1; o.x += b.vx / d * s.empuja; o.y += b.vy / d * s.empuja; empujar(o); }
       if (b.gancho && de && !de.muerto) { const d = dist(o.x, o.y, de.x, de.y) || 1; o.x = de.x + (o.x - de.x) / d * (de.r + o.r + 14); o.y = de.y + (o.y - de.y) / d * (de.r + o.r + 14); empujar(o); o.ef.aturde = Math.max(o.ef.aturde, .35); w.ev.push({ t: 'jalon', id: o.id, de: de.id }); }
@@ -498,14 +502,13 @@ function pensarSalvaje(w, p, dt) {
 const memoria = {};
 export function pensarBot(w, p) {
   const acc = [];
-  for (const k of ['s1', 's2']) if (!p.elige?.[k] && p.nivel >= ELECCION[k]) acc.push({ k: 'elegir', slot: k, op: Math.random() < .5 ? 'a' : 'b' });
   if (p.muerto || w.fase !== 'pelea' && w.fase !== 'cuenta') return { mx: 0, my: 0, acc };
   const E = ESPECIES[p.especie], m = memoria[p.id] ||= { lado: Math.random() < .5 ? 1 : -1, cambio: 0, error: [0, .25, .14, .07][p.nivelBot || 2] };
   m.cambio -= 1 / 30; if (m.cambio <= 0) { m.lado *= -1; m.cambio = 1 + Math.random() * 2; }
   const todos = enemigos(w, p).filter(o => !escondido(w, o, p));
   const gente = todos.filter(o => !o.salvaje).sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y));
   // si no hay nadie cerca va por salvajes para subir de nivel
-  const salv = todos.filter(o => o.salvaje && (o.tipo === 'chico' || p.nivel >= 6)).sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y))[0];
+  const salv = todos.filter(o => o.salvaje && (o.tipo === 'chico' || p.etapa)).sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y))[0];
   let obj = gente[0];
   const yaPeleando = p.ultimoT && w.t - p.ultimoT < 3 && w.jug[p.ultimo] && !w.jug[p.ultimo].salvaje;
   if (salv && (!obj || (!yaPeleando && dist(p.x, p.y, obj.x, obj.y) > 520 && dist(p.x, p.y, salv.x, salv.y) < 900))) obj = salv;
@@ -520,7 +523,7 @@ export function pensarBot(w, p) {
     }
     for (const b of w.proy) if (b.de !== p.id) { const bd = dist(b.x, b.y, p.x, p.y); if (bd < 220 && ((p.x - b.x) * b.vx + (p.y - b.y) * b.vy) > 0) { const n = Math.hypot(b.vx, b.vy) || 1; mx += -b.vy / n * m.lado * 1.1; my += b.vx / n * m.lado * 1.1; } }
     const ang = Math.atan2(dy, dx) + m.error * (Math.random() * 2 - 1), tiro = { ax: Math.cos(ang), ay: Math.sin(ang) };
-    if (d < (E.b.largo ? E.b.largo + p.r + obj.r : E.b.vel * E.b.dura + obj.r + 20) && p.cd.b <= 0 && Math.random() < .5) acc.push({ k: 'b', ...tiro });
+    if (d < ((B => B.largo ? B.largo + p.r + obj.r : B.vel * B.dura + obj.r + 20)(ataque(p, 'b'))) && p.cd.b <= 0 && Math.random() < .5) acc.push({ k: 'b', ...tiro });
     for (const k of ['s1', 's2']) {
       const s = ataque(p, k); if (!s || p.cd[k] > 0 || Math.random() > .08) continue;
       const alc = s.alcance || s.largo || (s.vel ? s.vel * s.dura : s.r) || 200;
@@ -530,8 +533,8 @@ export function pensarBot(w, p) {
       else if (s.t === 'blink') { if (p.vida < p.max * .45) acc.push({ k, ax: -tiro.ax, ay: -tiro.ay }); else if (d > 380 && !obj.salvaje) acc.push({ k, ...tiro }); }
       else if (d < alc + 20) acc.push({ k, ax: tiro.ax * Math.min(1, d / alc), ay: tiro.ay * Math.min(1, d / alc) });
     }
-    const D = E.def, alcD = D.alcance || D.r;
-    if (p.nivel >= NIVEL_DEF && p.def >= 100 && !obj.salvaje && d < alcD * .85) acc.push({ k: 'def', ax: dx * Math.min(1, d / (D.alcance || d)), ay: dy * Math.min(1, d / (D.alcance || d)) });
+    const D = ataque(p, 'def'), alcD = D.alcance || D.largo || D.r;
+    if (p.def >= 100 && !obj.salvaje && d < alcD * .85) acc.push({ k: 'def', ax: dx * Math.min(1, d / (D.alcance || d)), ay: dy * Math.min(1, d / (D.alcance || d)) });
   } else { mx = (1000 - p.x) / 1000; my = (650 - p.y) / 650; }
   return { mx, my, acc };
 }
@@ -551,7 +554,7 @@ export function foto(w, completa = true) {
       if (p.z > 0) q.z = r1(p.z);
       if (p.ultimo) { q.ultimo = p.ultimo; q.ultimoT = r1(p.ultimoT); }
       if (p.salvaje) { delete q.max; delete q.r; delete q.cd; if (!q.golpe) delete q.golpe; if (!Object.keys(ef).length) delete q.ef; if (!q.muerto) delete q.muerto; q.salvaje = 1; }   // lo fijo se rearma con completar()
-      else Object.assign(q, { nombre: p.nombre, especie: p.especie, nivel: p.nivel, xp: Math.round(p.xp), elige: p.elige, def: Math.round(p.def), kos: p.kos, muertes: p.muertes, dano: Math.round(p.dano), defVeces: p.defVeces, fuerza: Math.round(p.fuerza * 1000) / 1000 });
+      else Object.assign(q, { nombre: p.nombre, especie: p.especie, nivel: p.nivel, etapa: p.etapa || 0, evo: Math.round(p.evo || 0), def: Math.round(p.def), kos: p.kos, muertes: p.muertes, dano: Math.round(p.dano), defVeces: p.defVeces, fuerza: Math.round(p.fuerza * 1000) / 1000 });
       if (p.bot) { q.bot = true; q.nivelBot = p.nivelBot; } if (p.mej && Object.values(p.mej).some(Boolean)) q.mej = p.mej;
       if (!completa && !p.salvaje) for (const k of FIJOS) delete q[k];   // lo que casi no cambia va solo en algunas fotos
       return [p.id, q];
@@ -582,7 +585,7 @@ export function desdeFoto(f) {
   const w = { ...structuredClone(completar(f)), ev: [] };
   for (const p of Object.values(w.jug)) {
     p.ef = { ...EF0, ...p.ef, golpeados: [] };
-    if (!p.salvaje) { p.mej ||= {}; p.bot = !!p.bot; p.elige ||= { s1: null, s2: null }; p.cd = { b: 0, s1: 0, s2: 0, ...p.cd }; stats(p); }
+    if (!p.salvaje) { p.mej ||= {}; p.bot = !!p.bot; p.cd = { b: 0, s1: 0, s2: 0, ...p.cd }; stats(p); }
   }
   for (const b of w.proy) b.golpeados ||= [];
   return w;

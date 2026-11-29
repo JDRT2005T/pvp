@@ -60,11 +60,21 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 #feed{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 38px);left:50%;transform:translateX(-50%);font-size:13px;font-weight:900;text-align:center;text-shadow:0 1px 3px #000;width:70%}
 #feed div{animation:entra .3s ease both}
 #mio{position:absolute;top:max(8px,env(safe-area-inset-top));left:10px;display:flex;align-items:center;gap:8px;text-shadow:0 1px 2px #000}
+#mio{flex-wrap:wrap}
 #mio .anillo{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--oro) var(--xp,0%),#ffffff22 0);padding:4px}
 #mio .anillo div{width:100%;height:100%;border-radius:50%;background:#13251c;display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 20px/1 'Lilita One',cursive}
 #mio .anillo small{font:900 9px Nunito;color:var(--suave)}
 #mio .info{font-weight:900;font-size:14px;line-height:1.25}
 #mio .info small{display:block;font-size:12px;color:var(--suave)}
+#barras{position:absolute;left:10px;top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:min(210px,38vw);display:flex;flex-direction:column;gap:4px}
+.barra{position:relative;height:17px;border-radius:8px;background:#000a;border:2px solid #0008;overflow:hidden}
+.barra i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .25s ease}
+.barra span{position:absolute;left:6px;top:0;bottom:0;display:flex;align-items:center;font:900 11px/1 Nunito;color:#fff;text-shadow:0 1px 1px #000;letter-spacing:.3px}
+.barra.vida i{background:linear-gradient(180deg,#8df59a,#3fbf55)}
+.barra.esp i{background:linear-gradient(180deg,#ffe98a,#f2a91c)}
+.barra.evo i{background:linear-gradient(180deg,#e2b8ff,#9b4dff)}
+.barra.llena{animation:latidoBarra .8s ease-in-out infinite}
+@keyframes latidoBarra{50%{box-shadow:0 0 12px #ffd24a}}
 #grande{position:absolute;left:0;right:0;top:30%;text-align:center;font:400 54px/1 'Lilita One',cursive;letter-spacing:1px;text-shadow:0 4px 0 #000,0 0 30px #000;opacity:0;transform:scale(.6);transition:opacity .25s ease,transform .35s cubic-bezier(.3,1.5,.5,1)}
 #grande.ver{opacity:1;transform:none}
 #grande small{display:block;font-size:22px;margin-top:6px}
@@ -99,7 +109,7 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 </head>
 <body>
 <canvas id="juego"></canvas>
-<div id="hud" class="oculto"><div id="mio"><div class="anillo"><div><span id="miNivel">1</span><small>NIVEL</small></div></div><div class="info"><span id="miNombre"></span><small id="miKos"></small></div></div><div id="reloj"></div><div id="marcador"></div><div id="feed"></div><div id="grande"></div><div id="muerto"></div></div>
+<div id="hud" class="oculto"><div id="mio"><div class="anillo"><div><span id="miNivel">1</span><small>FORMA</small></div></div><div class="info"><span id="miNombre"></span><small id="miKos"></small></div><div id="barras"><div class="barra vida"><i></i><span>❤️ VIDA</span></div><div class="barra esp"><i></i><span>⚡ ESPECIAL</span></div><div class="barra evo"><i></i><span>✨ EVOLUCIÓN</span></div></div></div><div id="reloj"></div><div id="marcador"></div><div id="feed"></div><div id="grande"></div><div id="muerto"></div></div>
 <div id="controles" class="oculto"><div id="palanca"><i></i></div></div>
 <div id="elegir" class="oculto"></div>
 <div id="ayudaPC" class="oculto">WASD moverse · Clic atacar (apunta con el mouse) · Q / E ataques · R definitivo · 1 / 2 escoger ataque</div>
@@ -257,11 +267,11 @@ function criatura(c, p, x, y, t, op = {}) {
   c.translate(golpe * 9 * mira, -salto);
   c.scale(mira * (1 + golpe * .12), 1 - golpe * .1);
   if (op.aura) { const g = c.createRadialGradient(0, -20, 4, 0, -20, 70); g.addColorStop(0, op.aura + '88'); g.addColorStop(1, op.aura + '00'); c.fillStyle = g; c.beginPath(); c.arc(0, -20, 70, 0, 7); c.fill(); }
-  const et = p.salvaje ? 0 : op.etapa ?? S.etapa(p), nom = p.salvaje ? 'salvaje_' + p.tipo : p.especie + (et + 1);
+  const et = p.salvaje ? 0 : op.etapa ?? S.etapa(p), nom = p.salvaje ? 'salvaje_' + p.tipo : ESPECIES[p.especie].sprites[et ? 1 : 0];
   const hj = hojaAnim(nom), spr = hj ? null : sprite(nom);
   if (hj) {
     // animación cuadro por cuadro (patas, cuerpo y cola se mueven por separado)
-    const alto = p.salvaje ? (p.tipo === 'grande' ? 92 : 44) : [54, 68, 86][et];
+    const alto = p.salvaje ? (p.tipo === 'grande' ? 92 : 44) : (et ? 86 : 54);
     const m = hj.meta, base = m.h - 2 * m.pad, esc = alto / base;
     let fila = 0, col = Math.floor(t * 3 + (p.x || 0) * .01) % 4;                       // quieta: respira despacio
     if (op.golpe > 0) { fila = 2; col = Math.min(2, Math.floor((1 - op.golpe) * 3)); }    // atacando
@@ -277,7 +287,7 @@ function criatura(c, p, x, y, t, op = {}) {
   }
   else if (spr) {
     // sprite en pixel art: respira quieto, se mece al caminar y parpadea en blanco cuando le pegan
-    const alto = p.salvaje ? (p.tipo === 'grande' ? 92 : 44) : [54, 68, 86][et];
+    const alto = p.salvaje ? (p.tipo === 'grande' ? 92 : 44) : (et ? 86 : 54);
     const res = 1 + Math.sin(t * 3 + (p.x || 0)) * .025 * (1 - mov), ladeo = Math.sin(fase) * .06 * mov;
     const w = spr.img.width * alto / spr.img.height;
     c.rotate(ladeo); c.scale(2 - res, res);
@@ -287,7 +297,7 @@ function criatura(c, p, x, y, t, op = {}) {
     if (op.brillo && !p.salvaje) { c.globalAlpha = .35 + Math.sin(t * 6) * .15; c.globalCompositeOperation = 'lighter'; c.drawImage(spr.img, -w / 2, -alto, w, alto); }
   }
   else if (p.salvaje) DIBUJO_SALVAJE[p.tipo](c, t, fase);
-  else DIBUJOS[p.especie](c, et, t, fase, ESPECIES[p.especie], op.brillo ? ESPECIES[p.especie].color : '#1d1410');
+  else DIBUJOS[p.especie](c, et ? 2 : 0, t, fase, ESPECIES[p.especie], op.brillo ? ESPECIES[p.especie].color : '#1d1410');
   c.restore();
 }
 // sprites hechos con IA y pasados a pixel art (criaturas/*.png); si falta alguno se dibuja a mano
@@ -333,9 +343,9 @@ function pintarMenu() {
   $('subMenu').textContent = sala ? 'Escoge tu criatura y entra a la pelea' : 'Abre el link que manda el bot (!pvp) o practica con bots';
   $('especies').innerHTML = ESPS.map(e => `<div class="esp${perfil.especie === e ? ' sel' : ''}" data-e="${e}" style="color:${ESPECIES[e].color}"><canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
   const E = ESPECIES[perfil.especie];
-  $('evos').innerHTML = E.nombres.map((n, i) => `${i ? '<div class="flecha">➜</div>' : ''}<div class="evo"><canvas data-e="${perfil.especie}" data-et="${i}" width="192" height="160"></canvas>${n}<br><span>${i ? 'Nivel ' + S.EVOLUCION[i - 1] : 'Empieza'}</span></div>`).join('');
-  const a = s => `<b>${s.nombre}</b>`;
-  $('ataques').innerHTML = `Ataque normal: ${a(E.b)}<br>Nivel 1, escoge: ${a(E.s1.a)} o ${a(E.s1.b)}<br>Nivel 3, escoge: ${a(E.s2.a)} o ${a(E.s2.b)}<br>Nivel 8 — definitivo: <b style="color:${E.color}">${E.def.nombre}</b>`;
+  $('evos').innerHTML = E.nombres.map((n, i) => `${i ? '<div class="flecha">✨➜</div>' : ''}<div class="evo"><canvas data-e="${perfil.especie}" data-et="${i}" width="192" height="160"></canvas>${n}<br><span>${i ? 'al llenar la barra' : 'Empieza'}</span></div>`).join('');
+  const lista = f => `${f.b.nombre}, ${f.s1.nombre}, ${f.s2.nombre} · especial <b style="color:${E.color}">${f.def.nombre}</b>`;
+  $('ataques').innerHTML = `<b>${E.nombres[0]}:</b> ${lista(E.formas[0])}<br><b>${E.nombres[1]}:</b> ${lista(E.formas[1])}<br><span style="color:var(--suave)">❤️ vida · ⚡ especial (se llena peleando) · ✨ evolución (llénala y te transformas con otros ataques)</span>`;
   $('btnEntrar').classList.toggle('oculto', !sala);
 }
 function animarMenu(t) {
@@ -343,7 +353,7 @@ function animarMenu(t) {
     const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     const et = +cv.dataset.et, e = cv.width / 100;
     c.setTransform(e, 0, 0, e, cv.width / 2, cv.height - 10 * e);
-    criatura(c, { especie: cv.dataset.e, dir: 0, r: 20 * [1, 1.14, 1.28][et] }, 0, 0, t, { etapa: et, mov: cv.dataset.e === perfil.especie ? .5 : 0 });
+    criatura(c, { especie: cv.dataset.e, dir: 0, r: 20 * (et ? 1.28 : 1) }, 0, 0, t, { etapa: et, mov: cv.dataset.e === perfil.especie ? .5 : 0 });
   }
 }
 $('especies').onclick = e => { const d = e.target.closest('.esp'); if (!d) return; perfil.especie = d.dataset.e; guardarPerfil(); pintarMenu(); if (red) actualizarPresencia(); };
@@ -569,17 +579,6 @@ function descripcion(s) {
   if (s.quema) x.push('quema'); if (s.aturde) x.push('aturde'); if (s.lento) x.push('pone lento'); if (s.empuja) x.push('empuja'); if (s.refleja) x.push('devuelve daño');
   return x.join(' · ');
 }
-function revisarCartas(yo) {
-  const slot = !yo || yo.muerto ? null : ['s1', 's2'].find(k => !yo.elige?.[k] && yo.nivel >= S.ELECCION[k]);
-  const clave = slot ? slot + yo.especie : null;
-  if (clave === cartas) return;
-  cartas = clave;
-  const el = $('elegir');
-  if (!slot) { el.classList.add('oculto'); return; }
-  const E = ESPECIES[yo.especie];
-  el.innerHTML = `<div class="tit">✨ ¡Aprende un ataque nuevo!</div>` + ['a', 'b'].map((op, i) => `<div class="carta" data-op="${op}"><b>${E[slot][op].nombre}</b><span>${descripcion(E[slot][op])}</span>${!tactil ? `<span style="color:#ffd24a">tecla ${i + 1}</span>` : ''}</div>`).join('');
-  el.classList.remove('oculto'); el.dataset.slot = slot;
-}
 function elegirCarta(op) { const slot = $('elegir').dataset.slot; if (!slot) return; accion('elegir', { slot, op }); $('elegir').classList.add('oculto'); }
 $('elegir').addEventListener('pointerdown', e => { const c = e.target.closest('.carta'); if (c) { e.stopPropagation(); elegirCarta(c.dataset.op); } });
 
@@ -673,11 +672,10 @@ function efectos(evs, v) {
     else if (e.t === 'blink') { particula(e.x1, e.y1, 20, col(e.e), 16, 160, .45, 4); particula(e.x2, e.y2, 20, '#fff6b0', 16, 160, .45, 4); }
     else if (e.t === 'humo') particula(e.x, e.y, 20, '#c8d6c0', 26, 120, .7, 9);
     else if (e.t === 'cura') { const p = J(e.id); if (p) particula(p.x, p.y, 30, '#6be37f', 22, 90, .8, 4); }
-    else if (e.t === 'nivel') { const p = J(e.id); if (p) { particula(p.x, p.y, 30, '#ffd24a', 16, 110, .7, 4); if (e.id === pid) aviso(`⬆️ ¡Nivel ${e.n}!`); } }
     else if (e.t === 'evoluciona') { const p = J(e.id); if (p) { particula(p.x, p.y, 30, '#ffffff', 60, 260, 1, 6); rayos.push({ anillo: 1, x: p.x, y: p.y, r: 150, vida: .7, max: .7, color: '#ffffff' }); destellos[e.id] = performance.now(); alFeed(`✨ ${esc(nombreJ(p))} evolucionó a <b style="color:${col(p.especie)}">${esc(e.nombre)}</b>`); if (e.id === pid) grande('¡EVOLUCIONÓ!', esc(e.nombre), col(p.especie), 1800); } }
-    else if (e.t === 'defListo') { if (e.id === pid) grande('¡DEFINITIVO LISTO!', ESPECIES[J(pid)?.especie]?.def.nombre, '#ffd24a', 1400); }
+    else if (e.t === 'defListo') { if (e.id === pid) aviso(`⚡ ¡${S.ataque(J(pid), 'def')?.nombre} listo! Toca ESPECIAL`); }
     else if (e.t === 'aprende') { if (e.id === pid) aviso(`✨ Aprendiste ${e.n}`); }
-    else if (e.t === 'ataque' && e.k === 'def') { const p = J(e.id); if (p) grande(ESPECIES[p.especie].def.nombre, esc(p.nombre), col(p.especie), 1100); }
+    else if (e.t === 'ataque' && e.k === 'def') { const p = J(e.id); if (p) grande(e.n, esc(p.nombre), col(p.especie), 1100); }
     else if (e.t === 'ko') { const a = J(e.a), d = J(e.de); if (a) particula(a.x, a.y, 20, '#ffffff', 30, 260, .8, 5); alFeed(d && d !== a ? `<span style="color:${col(d.especie)}">${esc(d.nombre)}</span> 💥 <span style="color:${col(a?.especie)}">${esc(a?.nombre)}</span>` : `💀 ${esc(a?.nombre)}`); if (e.de === pid && e.a !== pid) grande('¡K.O.!', '', '#ffd24a', 800); }
     else if (e.t === 'koSalvaje') { const a = J(e.a); if (a) particula(a.x, a.y, 20, '#ffd24a', 20, 160, .6, 4); if (e.tipo === 'grande') alFeed(`👑 ${esc(nombreJ(J(e.de)))} venció al Rey Morrocoy`); }
     else if (e.t === 'vapor') { particula(e.x, e.y, 18, '#e8f4ff', 3, 120, .7, 7); particula(e.x, e.y, 18, '#ffffff', 2, 200, .3, 3); if (Math.random() < .4) estrellas.push({ x: e.x, y: e.y, vida: .12, r: 22 }); const yo = J(pid); if (yo && Math.hypot(yo.x - e.x, yo.y - e.y) < 500) cam.temblor = Math.min(10, cam.temblor + 2); }
@@ -1071,7 +1069,7 @@ function dibujarJugador(p, t) {
   const dest = destellos[p.id] && performance.now() - destellos[p.id] < 700;
   ctx.save();
   if (dest) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 30; }
-  criatura(ctx, p, sx, sy, t, { z: p.z || 0, flash: Math.max(0, 1 - (performance.now() - (golpeados[p.id] || 0)) / 160), mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.nivel >= S.NIVEL_DEF && p.def >= 100 ? E.color : null, brillo: !p.salvaje && p.nivel >= S.NIVEL_DEF });
+  criatura(ctx, p, sx, sy, t, { z: p.z || 0, flash: Math.max(0, 1 - (performance.now() - (golpeados[p.id] || 0)) / 160), mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.def >= 100 ? E.color : null, brillo: !p.salvaje && !!p.etapa });
   ctx.restore();
   if (p.ef?.aturde > 0) { ctx.fillStyle = '#ffe14a'; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * r * .9, sy - r * 2.6 + Math.sin(a) * 4, 3.5, 0, 7); ctx.fill(); } }
   if (p.ef?.dash > 0) { particula(p.x, p.y, 6, p.especie === 'fuego' ? (Math.random() < .5 ? '#ff8a1f' : '#ffd166') : '#b89a6a', 3, 70, .5, p.especie === 'fuego' ? 6 : 8); }
@@ -1081,12 +1079,13 @@ function dibujarJugador(p, t) {
   if (!p.salvaje) {
     ctx.font = "900 12px Nunito"; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000a'; ctx.strokeText(p.nombre, sx + 8, y - 8); ctx.fillStyle = p.id === pid ? '#ffd24a' : '#fff'; ctx.fillText(p.nombre, sx + 8, y - 8);
     ctx.fillStyle = E.color; ctx.beginPath(); ctx.arc(sx - 34, y + 1, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = "400 12px 'Lilita One'"; ctx.fillText(p.nivel, sx - 34, y + 5);
+    ctx.fillStyle = '#fff'; ctx.font = "400 12px 'Lilita One'"; ctx.fillText(p.etapa ? '★' : '1', sx - 34, y + 5);
   }
   const ancho = p.salvaje && p.tipo === 'grande' ? 80 : 56;
   ctx.fillStyle = '#000b'; ctx.beginPath(); ctx.roundRect(sx - ancho / 2, y - 3, ancho, 9, 4); ctx.fill();
   ctx.fillStyle = p.salvaje ? '#f2b43a' : p.id === pid ? '#6be37f' : '#ff5d5d'; ctx.beginPath(); ctx.roundRect(sx - ancho / 2 + 1, y - 2, (ancho - 2) * Math.max(0, p.vida / p.max), 7, 3); ctx.fill();
   if (p.ef?.escudo > 0) { ctx.fillStyle = '#bfe9ff'; ctx.fillRect(sx - ancho / 2 + 1, y - 2, (ancho - 2) * Math.min(1, p.ef.escudo / p.max), 3); }
+  if (!p.salvaje) { ctx.fillStyle = '#000b'; ctx.fillRect(sx - ancho / 2, y + 7, ancho, 4); ctx.fillStyle = p.etapa ? '#ffd24a' : '#b77cff'; ctx.fillRect(sx - ancho / 2 + 1, y + 8, (ancho - 2) * (p.etapa ? (p.def || 0) / 100 : (p.evo || 0) / 100), 2); }   // abajo: evolución (o especial si ya evolucionó)
 }
 
 // ---------- HUD ----------
@@ -1102,9 +1101,13 @@ function hud(v, yo) {
   const ahora = performance.now();
   $('feed').innerHTML = feed.filter(f => ahora - f.t < 4500).map(f => `<div>${f.html}</div>`).join('');
   if (yo) {
-    const E = ESPECIES[yo.especie], sig = S.XP_NIVEL[yo.nivel + 1], ant = S.XP_NIVEL[yo.nivel];
-    $('miNivel').textContent = yo.nivel;
-    document.querySelector('#mio .anillo').style.setProperty('--xp', (sig ? (yo.xp - ant) / (sig - ant) * 100 : 100) + '%');
+    const E = ESPECIES[yo.especie];
+    $('miNivel').textContent = yo.etapa ? 2 : 1;
+    document.querySelector('#mio .anillo').style.setProperty('--xp', (yo.etapa ? 100 : yo.evo || 0) + '%');
+    const barra = (c, v, txt) => { const b = document.querySelector('#barras .' + c); b.querySelector('i').style.width = Math.max(0, Math.min(100, v)) + '%'; b.classList.toggle('llena', v >= 100 && c !== 'vida'); if (txt) b.querySelector('span').textContent = txt; };
+    barra('vida', yo.vida / yo.max * 100, `❤️ ${Math.max(0, Math.round(yo.vida))} / ${yo.max}`);
+    barra('esp', yo.def || 0, yo.def >= 100 ? '⚡ ¡ESPECIAL LISTO!' : `⚡ ESPECIAL ${Math.floor(yo.def || 0)}%`);
+    barra('evo', yo.etapa ? 100 : yo.evo || 0, yo.etapa ? '✨ ¡EVOLUCIONADO!' : `✨ EVOLUCIÓN ${Math.floor(yo.evo || 0)}%`);
     $('miNombre').innerHTML = `<span style="color:${E.color}">${S.nombreDe(yo)}</span>`;
     $('miKos').textContent = `💥 ${yo.kos} · 💀 ${yo.muertes}`;
     $('muerto').textContent = yo.muerto ? `Vuelves en ${Math.ceil(yo.muerto)}…` : '';
@@ -1112,22 +1115,21 @@ function hud(v, yo) {
       const el = B.el; el.style.setProperty('--c', E.color);
       const t = el.querySelector('.t'), s = el.querySelector('.s'), cd = el.querySelector('.cd');
       if (B.k === 'def') {
-        const bloq = yo.nivel < S.NIVEL_DEF, listo = !bloq && yo.def >= 100;
-        t.textContent = bloq ? '🔒' : listo ? E.def.nombre.split(' ')[0] : 'DEFINITIVO'; t.style.fontSize = '11px';
-        s.textContent = bloq ? `Nv ${S.NIVEL_DEF}` : listo ? '¡YA!' : Math.floor(yo.def) + '%';
+        const bloq = false, listo = yo.def >= 100, D = S.ataque(yo, 'def');
+        t.textContent = listo ? D.nombre.split(' ')[0] : 'ESPECIAL'; t.style.fontSize = '11px';
+        s.textContent = listo ? '¡YA!' : Math.floor(yo.def) + '%';
         cd.style.setProperty('--p', bloq ? '100%' : (100 - yo.def) + '%');
         el.classList.toggle('listo', listo); el.classList.toggle('bloq', bloq); el.style.borderColor = listo ? E.color : '#ffffff66'; el.style.background = listo ? E.color + '66' : '';
       } else {
         const sAt = S.ataque(yo, B.k), bloq = !sAt;
-        const nom = sAt ? (B.k === 'b' ? 'ATACAR' : sAt.nombre.split(' ')[0].toUpperCase()) + (sAt.mejorado ? '+' : '') : '🔒';
+        const nom = sAt ? (B.k === 'b' ? 'ATACAR' : sAt.nombre.split(' ')[0].toUpperCase()) : '🔒';
         t.textContent = nom; t.style.fontSize = (nom.length > 9 ? 11 : nom.length > 7 ? 12 : 14) + 'px';
-        s.textContent = bloq ? (yo.nivel >= S.ELECCION[B.k] ? 'escoge' : `Nv ${S.ELECCION[B.k]}`) : yo.cd[B.k] > .05 && B.k !== 'b' ? yo.cd[B.k].toFixed(1) : '';
+        s.textContent = !bloq && yo.cd[B.k] > .05 && B.k !== 'b' ? yo.cd[B.k].toFixed(1) : '';
         cd.style.setProperty('--p', bloq ? '100%' : Math.min(100, yo.cd[B.k] / (sAt.cd || 1) * 100) + '%');
         el.classList.toggle('bloq', bloq); el.style.borderColor = bloq ? '#ffffff44' : E.color + (yo.cd[B.k] > 0 ? '66' : 'ee');
       }
     }
   }
-  revisarCartas(v.fase === 'pelea' || v.fase === 'cuenta' ? yo : null);
   pintarLobby(v);
 }
 let lobbyCache = '';
@@ -1158,7 +1160,7 @@ function mostrarFinal() {
   if (yo) { monedas = Math.round((15 + yo.kos * 6 + Math.floor(yo.dano / 150) + (gane ? 30 : 0)) * (practica ? .6 : 1)); xp = 20 + yo.kos * 8 + (gane ? 40 : 0); const nv = nivelCuenta(); perfil.monedas += monedas; perfil.xp += xp; perfil.partidas++; perfil.kos += yo.kos; if (gane) perfil.victorias++; guardarPerfil(); if (nivelCuenta() > nv) setTimeout(() => aviso(`⭐ ¡Subiste a entrenador nivel ${nivelCuenta()}!`), 800); }
   $('finalCaja').innerHTML = `<h2>${gane ? '🏆 ¡GANASTE!' : `🏆 Ganó ${esc(v.jug[v.ganador]?.nombre || '—')}`}</h2>
     <table class="tabla"><tr><th>#</th><th>Jugador</th><th>Criatura</th><th>K.O.</th><th>Muertes</th><th>Daño</th></tr>
-    ${tabla.map((p, i) => `<tr class="${p.id === pid ? 'yo' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(p.nombre)}</td><td style="color:${ESPECIES[p.especie].color}">${S.nombreDe(p)} <small>Nv ${p.nivel}</small></td><td>${p.kos}</td><td>${p.muertes}</td><td>${Math.round(p.dano)}</td></tr>`).join('')}</table>
+    ${tabla.map((p, i) => `<tr class="${p.id === pid ? 'yo' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(p.nombre)}</td><td style="color:${ESPECIES[p.especie].color}">${S.nombreDe(p)}${p.etapa ? ' ★' : ''}</td><td>${p.kos}</td><td>${p.muertes}</td><td>${Math.round(p.dano)}</td></tr>`).join('')}</table>
     ${yo ? `<div class="monedas">+🪙 ${monedas} · +⭐ ${xp} XP</div>` : ''}
     <div class="fila"><button class="btn oro" id="finMejoras">⬆️ Mejoras (🪙 ${perfil.monedas})</button><button class="btn prin" id="finSeguir">Volver a la sala</button></div>`;
   $('final').classList.remove('oculto');
