@@ -249,7 +249,9 @@ const DIBUJO_SALVAJE = {
 function criatura(c, p, x, y, t, op = {}) {
   const mov = op.mov ?? 0, fase = t * 12 * mov, mira = Math.cos(p.dir || 0) < -.05 ? -1 : 1;
   c.save(); c.translate(x, y);
-  if (!op.sinSombra) { c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 0, (p.r || 24) * 1.15, (p.r || 24) * .45, 0, 0, 7); c.fill(); }
+  const alt = op.z || 0, somb = 1 - Math.min(.6, alt / 160);
+  if (!op.sinSombra) { c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 0, (p.r || 24) * 1.15 * somb, (p.r || 24) * .45 * somb, 0, 0, 7); c.fill(); }
+  c.translate(0, -alt);
   if (op.alpha != null) c.globalAlpha *= op.alpha;
   const salto = Math.abs(Math.sin(fase)) * 3 * mov, golpe = op.golpe || 0;
   c.translate(golpe * 9 * mira, -salto);
@@ -264,7 +266,7 @@ function criatura(c, p, x, y, t, op = {}) {
     let fila = 0, col = Math.floor(t * 3 + (p.x || 0) * .01) % 4;                       // quieta: respira despacio
     if (op.golpe > 0) { fila = 2; col = Math.min(2, Math.floor((1 - op.golpe) * 3)); }    // atacando
     else if (mov > .4) { fila = 1; col = Math.floor(t * 9) % 4; }                         // caminando
-    c.restore(); c.save(); c.translate(x, y);   // sin los meneos de antes: ahora se mueve el dibujo
+    c.restore(); c.save(); c.translate(x, y - alt);   // sin los meneos de antes: ahora se mueve el dibujo
     if (op.alpha != null) c.globalAlpha *= op.alpha;
     if (op.aura) { const g = c.createRadialGradient(0, -alto / 2, 4, 0, -alto / 2, alto); g.addColorStop(0, op.aura + '88'); g.addColorStop(1, op.aura + '00'); c.fillStyle = g; c.beginPath(); c.arc(0, -alto / 2, alto, 0, 7); c.fill(); }
     c.scale(mira * esc, esc); c.imageSmoothingEnabled = false;
@@ -418,7 +420,8 @@ function comando(c) {
   if (c.k === 'quitar' && String(c.id).startsWith('bot')) S.quitarJugador(mundo, c.id);
   if (c.k === 'empezar' && Object.values(mundo.jug).filter(p => !p.salvaje).length >= 2) S.empezar(mundo);
 }
-const pedir = c => soyHost ? comando(c) : red?.send({ type: 'broadcast', event: 'cmd', payload: c });
+const conectado = () => red?.state === 'joined';   // si se cae un momento, esperamos (mandar por la vía lenta llena el límite de Supabase)
+const pedir = c => soyHost ? comando(c) : conectado() && red.send({ type: 'broadcast', event: 'cmd', payload: c });
 
 // ---------- anfitrión: paso del mundo 30 veces por segundo ----------
 let evPend = [], pasoN = 0;
@@ -436,7 +439,8 @@ setInterval(() => {
   if (antes !== 'lobby' && mundo.fase === 'lobby') sincronizarJugadores();
   const ev = mundo.ev; mundo.ev = [];
   efectos(ev, mundo); evPend.push(...ev);
-  if (red && (++pasoN % 2 === 0 || evPend.length > 12)) { const f = S.foto(mundo, pasoN % 20 < 2 || evPend.some(e => ['aprende', 'vuelve', 'astilla', 'caja', 'cajaVuelve'].includes(e.t))); ultimaFoto = S.foto(mundo); red.send({ type: 'broadcast', event: 'st', payload: { f, ev: evPend, w: Date.now() } }); evPend = []; }
+  if (red && ++pasoN % 3 === 0 && conectado()) {   // 10 fotos por segundo, y solo por la conexión en vivo
+    const f = S.foto(mundo, pasoN % 20 < 2 || evPend.some(e => ['aprende', 'vuelve', 'astilla', 'caja', 'cajaVuelve'].includes(e.t))); ultimaFoto = S.foto(mundo); red.send({ type: 'broadcast', event: 'st', payload: { f, ev: evPend, w: Date.now() } }); evPend = []; }
   if (mundo.fase === 'fin' && finReportado !== mundo.ronda && mundo.ganador) { finReportado = mundo.ronda; reportar(mundo); }
 }, 1000 / 30);
 async function reportar(w) {
@@ -458,7 +462,7 @@ function recibirFoto(p) {
   efectos(p.ev || [], null);
   if (p.f.fase === 'fin' && rondaPagada !== p.f.ronda && !finPendiente) { finPendiente = true; setTimeout(() => { finPendiente = false; mostrarFinal(); }, 900); }
   const yo = p.f.jug[pid];
-  if (yo && pred) { const dx = yo.x - pred.x, dy = yo.y - pred.y, d = Math.hypot(dx, dy); if (d > 140 || yo.muerto || yo.ef.dash > 0) { pred.x = yo.x; pred.y = yo.y; } else { pred.x += dx * .12; pred.y += dy * .12; } }
+  if (yo && pred) { const dx = yo.x - pred.x, dy = yo.y - pred.y, d = Math.hypot(dx, dy); if (d > 140 || yo.muerto || yo.ef.dash > 0 || yo.ef.salto > 0) { pred.x = yo.x; pred.y = yo.y; } else { pred.x += dx * .12; pred.y += dy * .12; } }
   else if (yo) pred = { x: yo.x, y: yo.y };
 }
 function vista() {
@@ -550,16 +554,16 @@ function apuntarRaton(k) {
 }
 let ultEnviado = '';
 setInterval(() => {
-  if (soyHost || !red) return;
-  // los botones y la palanca viajan juntos 15 veces por segundo (así no nos pasamos del límite de mensajes)
+  if (soyHost || !red || !conectado()) return;
+  // los botones y la palanca viajan juntos 10 veces por segundo (así no nos pasamos del límite de mensajes)
   const s = miEntrada.mx.toFixed(2) + miEntrada.my.toFixed(2);
   if (s === ultEnviado && s === '0.000.00' && !miEntrada.acc.length) return;
   ultEnviado = s; red.send({ type: 'broadcast', event: 'in', payload: { pid, mx: +miEntrada.mx.toFixed(2), my: +miEntrada.my.toFixed(2), acc: miEntrada.acc.splice(0, 4) } });
-}, 1000 / 15);
+}, 1000 / 10);
 
 // ---------- escoger ataque nuevo (cartas) ----------
 let cartas = null;
-const DESCRIP = { proyectil: 'Lanza un disparo', linea: 'Golpe en línea recta', area: 'Cae donde apuntes', nova: 'Explota a tu alrededor', dash: 'Te lanzas contra ellos', blink: 'Te teletransportas', escudo: 'Te pone un escudo', invis: 'Te vuelves invisible', gancho: 'Jala al enemigo hacia ti', cadena: 'Salta entre enemigos', cura: 'Te curas vida', haz: 'Rayo continuo (si choca con otro rayo, ¡se empujan!)', excavar: 'Te metes bajo tierra y sales golpeando' };
+const DESCRIP = { proyectil: 'Lanza un disparo', linea: 'Golpe en línea recta', area: 'Cae donde apuntes', nova: 'Explota a tu alrededor', dash: 'Te lanzas contra ellos', blink: 'Te teletransportas', escudo: 'Te pone un escudo', invis: 'Te vuelves invisible', gancho: 'Jala al enemigo hacia ti', cadena: 'Salta entre enemigos', cura: 'Te curas vida', haz: 'Rayo continuo (si choca con otro rayo, ¡se empujan!)', excavar: 'Te metes bajo tierra y sales golpeando', salto: 'Saltas por encima de todo y caes golpeando' };
 function descripcion(s) {
   const x = [DESCRIP[s.t]];
   if (s.quema) x.push('quema'); if (s.aturde) x.push('aturde'); if (s.lento) x.push('pone lento'); if (s.empuja) x.push('empuja'); if (s.refleja) x.push('devuelve daño');
@@ -682,6 +686,8 @@ function efectos(evs, v) {
     else if (e.t === 'cajaVuelve') particula(e.x, e.y, 10, '#ffffff', 10, 80, .5, 3);
     else if (e.t === 'excava') { particula(e.x, e.y, 5, '#8a6a3a', 22, 160, .6, 5); marca(e.x, e.y, 'hueco', 22); }
     else if (e.t === 'sale') { const p = J(e.id); if (p) { particula(p.x, p.y, 5, '#8a6a3a', 40, 260, .9, 6); } }
+    else if (e.t === 'aterriza') { marca(e.x, e.y, e.e === 'fuego' ? 'quemado' : 'grieta', 40); marca(e.x, e.y, 'grieta', 34); particula(e.x, e.y, 4, '#b89a6a', 30, 240, .6, 6); if (e.e === 'fuego') efecto('explosion', { x: e.x, y: e.y, r: e.r * .8 }, .6); rayos.push({ anillo: 1, x: e.x, y: e.y, r: e.r, vida: .4, max: .4, color: '#ffffff' }); const yo = J(pid); if (yo && Math.hypot(yo.x - e.x, yo.y - e.y) < 600) { cam.temblor = Math.min(18, cam.temblor + 10); cam.golpe = Math.max(cam.golpe || 0, .12); } }
+    else if (e.t === 'choca') { particula(e.x, e.y, 20, '#c8c0b0', 18, 160, .5, 5); estrellas.push({ x: e.x, y: e.y, vida: .2, r: 26 }); const yo = J(pid); if (e.id === pid) { cam.temblor = Math.min(16, cam.temblor + 10); aviso('💫 ¡Te estrellaste!'); } }
     else if (e.t === 'ya') grande('¡A PELEAR!', '', '#ffb23d', 900);
     else if (e.t === 'fin' && !finPendiente) { finPendiente = true; setTimeout(() => { finPendiente = false; mostrarFinal(); }, 900); }
   }
@@ -1065,13 +1071,13 @@ function dibujarJugador(p, t) {
   const dest = destellos[p.id] && performance.now() - destellos[p.id] < 700;
   ctx.save();
   if (dest) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 30; }
-  criatura(ctx, p, sx, sy, t, { flash: Math.max(0, 1 - (performance.now() - (golpeados[p.id] || 0)) / 160), mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.nivel >= S.NIVEL_DEF && p.def >= 100 ? E.color : null, brillo: !p.salvaje && p.nivel >= S.NIVEL_DEF });
+  criatura(ctx, p, sx, sy, t, { z: p.z || 0, flash: Math.max(0, 1 - (performance.now() - (golpeados[p.id] || 0)) / 160), mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.nivel >= S.NIVEL_DEF && p.def >= 100 ? E.color : null, brillo: !p.salvaje && p.nivel >= S.NIVEL_DEF });
   ctx.restore();
   if (p.ef?.aturde > 0) { ctx.fillStyle = '#ffe14a'; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * r * .9, sy - r * 2.6 + Math.sin(a) * 4, 3.5, 0, 7); ctx.fill(); } }
   if (p.ef?.dash > 0) { particula(p.x, p.y, 6, p.especie === 'fuego' ? (Math.random() < .5 ? '#ff8a1f' : '#ffd166') : '#b89a6a', 3, 70, .5, p.especie === 'fuego' ? 6 : 8); }
   if (p.ef?.quema > 0 && Math.random() < .3) particula(p.x + (Math.random() - .5) * 20, p.y, 30, '#ff8a1f', 1, 30, .4, 4);
   if (p.ef?.lento > 0 && Math.random() < .2) particula(p.x, p.y, 10, '#7cc6ff', 1, 30, .4, 3);
-  const y = sy - r * (p.salvaje && p.tipo === 'grande' ? 3.6 : 2.6) - 14;
+  const y = sy - (p.z || 0) - r * (p.salvaje && p.tipo === 'grande' ? 3.6 : 2.6) - 14;
   if (!p.salvaje) {
     ctx.font = "900 12px Nunito"; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000a'; ctx.strokeText(p.nombre, sx + 8, y - 8); ctx.fillStyle = p.id === pid ? '#ffd24a' : '#fff'; ctx.fillText(p.nombre, sx + 8, y - 8);
     ctx.fillStyle = E.color; ctx.beginPath(); ctx.arc(sx - 34, y + 1, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
@@ -1176,7 +1182,7 @@ function cuadro(ahora) {
 pintarMenu(); requestAnimationFrame(cuadro);
 document.fonts?.ready.then(pintarMenu);
 window.PVP = {
-  get vista() { return vista(); }, get soyHost() { return soyHost; }, retrasos, pid, perfil, entrar, accion, entrada: miEntrada, S, pedir,
+  get vista() { return vista(); }, get soyHost() { return soyHost; }, retrasos, pid, get red() { return red; }, perfil, entrar, accion, entrada: miEntrada, S, pedir,
   // para las pruebas: manejar a otro jugador como títere (solo el anfitrión)
   titere: (id, mx, my, acc) => { const e = entradas[id] ||= { mx: 0, my: 0, acc: [] }; e.mx = mx; e.my = my; if (acc) e.acc.push(acc); },
   ponerNombre: (n, e) => { perfil.nombre = n; if (e) perfil.especie = e; guardarPerfil(); pintarMenu(); },
