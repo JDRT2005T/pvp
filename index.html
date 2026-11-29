@@ -87,6 +87,8 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 #pisoNombre{font:800 10px Nunito;color:#cfd8ff;text-align:center}
 .esp .orden{position:absolute;top:4px;left:6px;width:22px;height:22px;border-radius:50%;background:#ffd24a;color:#3a2600;font:400 15px/22px 'Lilita One';text-align:center;box-shadow:0 2px 0 #9a6a00}
 .esp{position:relative}
+#combo{position:absolute;left:0;right:0;top:24%;text-align:center;font:400 42px/1 'Lilita One',cursive;color:#ffe066;-webkit-text-stroke:2px #3a2600;text-shadow:0 4px 0 #3a2600,0 0 18px #ff9a1f;opacity:0;transform:scale(.5) rotate(-4deg);transition:opacity .15s ease,transform .25s cubic-bezier(.3,1.8,.5,1);pointer-events:none}
+#combo.ver{opacity:1;transform:scale(1) rotate(-4deg)}
 #barras{position:absolute;left:10px;top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:min(210px,38vw);display:flex;flex-direction:column;gap:4px}
 .barra{position:relative;height:17px;border-radius:8px;background:#000a;border:2px solid #0008;overflow:hidden}
 .barra i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .25s ease}
@@ -130,7 +132,7 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 </head>
 <body>
 <canvas id="juego"></canvas>
-<div id="hud" class="oculto"><div id="duelo"><div class="panel" id="panel0"></div><div><div id="relojDuelo">3:00</div><div id="pisoNombre"></div></div><div class="panel der" id="panel1"></div></div><div id="mio"><div class="anillo"><div><span id="miNivel">1</span><small>FORMA</small></div></div><div class="info"><span id="miNombre"></span><small id="miKos"></small></div><div id="barras"><div class="barra vida"><i></i><span>❤️ VIDA</span></div><div class="barra esp"><i></i><span>⚡ ESPECIAL</span></div><div class="barra evo"><i></i><span>✨ EVOLUCIÓN</span></div></div></div><div id="reloj"></div><div id="marcador"></div><div id="feed"></div><div id="grande"></div><div id="muerto"></div></div>
+<div id="hud" class="oculto"><div id="duelo"><div class="panel" id="panel0"></div><div><div id="relojDuelo">3:00</div><div id="pisoNombre"></div></div><div class="panel der" id="panel1"></div></div><div id="mio"><div class="anillo"><div><span id="miNivel">1</span><small>FORMA</small></div></div><div class="info"><span id="miNombre"></span><small id="miKos"></small></div><div id="barras"><div class="barra vida"><i></i><span>❤️ VIDA</span></div><div class="barra esp"><i></i><span>⚡ ESPECIAL</span></div><div class="barra evo"><i></i><span>✨ EVOLUCIÓN</span></div></div></div><div id="reloj"></div><div id="marcador"></div><div id="feed"></div><div id="grande"></div><div id="combo"></div><div id="muerto"></div></div>
 <div id="controles" class="oculto"><div id="palanca"><i></i></div></div>
 <div id="elegir" class="oculto"></div>
 <div id="ayudaPC" class="oculto">WASD moverse · Clic atacar (apunta con el mouse) · Q / E poderes · R especial · Espacio o Shift: dash</div>
@@ -426,7 +428,7 @@ function conectar() {
   red = SB.channel('criaturas-' + sala, { config: { broadcast: { self: false }, presence: { key: pid } } });
   red.on('presence', { event: 'sync' }, () => { elegirHost(); if (soyHost) sincronizarJugadores(); pintarLobby(); })
     .on('broadcast', { event: 'st' }, ({ payload }) => { if (!soyHost) recibirFoto(payload); })
-    .on('broadcast', { event: 'in' }, ({ payload }) => { if (!soyHost) return; const e = entradas[payload.pid] ||= { mx: 0, my: 0, acc: [] }; e.mx = payload.mx; e.my = payload.my; e.acc.push(...(payload.acc || []).slice(0, 4)); })
+    .on('broadcast', { event: 'in' }, ({ payload }) => { if (!soyHost) return; const e = entradas[payload.pid] ||= { mx: 0, my: 0, acc: [] }; e.mx = payload.mx; e.my = payload.my; e.apunta = payload.ap || null; e.acc.push(...(payload.acc || []).slice(0, 4)); })
     .on('broadcast', { event: 'cmd' }, ({ payload }) => { if (soyHost) comando(payload); })
     .subscribe(s => { if (s === 'SUBSCRIBED') actualizarPresencia(); });
 }
@@ -484,8 +486,8 @@ setInterval(() => {
   for (const p of Object.values(mundo.jug)) {
     if (p.salvaje) continue;
     if (p.bot) ent[p.id] = S.pensarBot(mundo, p);
-    else if (p.id === pid) { ent[pid] = { mx: miEntrada.mx, my: miEntrada.my, acc: miEntrada.acc }; miEntrada.acc = []; }
-    else { const e = entradas[p.id]; if (e) { ent[p.id] = { mx: e.mx, my: e.my, acc: e.acc }; e.acc = []; } }
+    else if (p.id === pid) { ent[pid] = { mx: miEntrada.mx, my: miEntrada.my, acc: miEntrada.acc, apunta: miEntrada.apunta }; miEntrada.acc = []; }
+    else { const e = entradas[p.id]; if (e) { ent[p.id] = { mx: e.mx, my: e.my, acc: e.acc, apunta: e.apunta }; e.acc = []; } }
   }
   const antes = mundo.fase;
   S.paso(mundo, 1 / 30, ent);
@@ -539,7 +541,7 @@ function vista() {
 
 // ---------- controles ----------
 const tactil = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
-const miEntrada = { mx: 0, my: 0, acc: [] };
+const miEntrada = { mx: 0, my: 0, acc: [], apunta: null };   // apunta: mientras mantienes un rayo, hacia dónde lo mueves
 const BOTONES = [{ k: 'b', r: 46 }, { k: 's1', r: 35 }, { k: 's2', r: 35 }, { k: 'def', r: 38 }, { k: 'dash', r: 30 }];
 const ctrl = $('controles');
 for (const b of BOTONES) { const d = document.createElement('div'); d.className = 'bot'; d.dataset.k = b.k; d.innerHTML = '<div class="cd"></div><div class="t"></div><div class="s"></div>'; ctrl.appendChild(d); b.el = d; }
@@ -553,7 +555,13 @@ ubicarBotones(); addEventListener('resize', () => { ajustar(); ubicarBotones(); 
 let palanca = null, apuntando = null; const toques = new Map();
 ctrl.addEventListener('pointerdown', e => {
   const btn = e.target.closest('.bot');
-  if (btn) { const B = BOTONES.find(b => b.el === btn); toques.set(e.pointerId, { tipo: 'btn', B, x0: e.clientX, y0: e.clientY, ax: 0, ay: 0, movio: false }); ctrl.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if (btn) {
+    const B = BOTONES.find(b => b.el === btn), yo = vista()?.jug[pid], sAt = yo && B.k !== 'dash' ? S.ataque(yo, B.k) : null;
+    const t = { tipo: 'btn', B, x0: e.clientX, y0: e.clientY, ax: 0, ay: 0, movio: false, mantener: !!sAt?.mantener };
+    toques.set(e.pointerId, t); ctrl.setPointerCapture(e.pointerId); e.preventDefault();
+    if (t.mantener) { accion(B.k, { auto: true }); miEntrada.apunta = haciaRival(); t.disparado = true; }
+    return;
+  }
   if (!tactil) return;
   if (e.clientX < innerWidth * .55 && !palanca) { palanca = { id: e.pointerId, x: e.clientX, y: e.clientY }; toques.set(e.pointerId, { tipo: 'pal' }); const p = $('palanca'); p.style.display = 'block'; p.style.left = e.clientX - 62 + 'px'; p.style.top = e.clientY - 62 + 'px'; ctrl.setPointerCapture(e.pointerId); }
 });
@@ -568,18 +576,29 @@ ctrl.addEventListener('pointermove', e => {
     const dx = e.clientX - t.x0, dy = e.clientY - t.y0, d = Math.hypot(dx, dy);
     if (d > 14) t.movio = true;
     // la pantalla está "acostada": lo que arrastras hacia arriba es más lejos en el piso
-    if (t.movio) { const px = dx, py = dy / K, pd = Math.hypot(px, py) || 1; t.ax = px / pd * Math.min(1, d / 80); t.ay = py / pd * Math.min(1, d / 80); apuntando = t; }
+    if (t.movio) { const px = dx, py = dy / K, pd = Math.hypot(px, py) || 1; t.ax = px / pd * Math.min(1, d / 80); t.ay = py / pd * Math.min(1, d / 80); if (t.mantener) miEntrada.apunta = [t.ax, t.ay]; else apuntando = t; }
   }
 });
 const soltar = e => {
   const t = toques.get(e.pointerId); if (!t) return; toques.delete(e.pointerId);
   if (t.tipo === 'pal') { palanca = null; miEntrada.mx = miEntrada.my = 0; $('palanca').style.display = 'none'; $('palanca').querySelector('i').style.transform = ''; }
   else if (t.B.k === 'dash') accion('dash', { ax: miEntrada.mx, ay: miEntrada.my });
+  else if (t.mantener) { accion('soltar', {}); miEntrada.apunta = null; }
   else { accion(t.B.k, t.movio ? { ax: t.ax, ay: t.ay } : { auto: true }); if (apuntando === t) apuntando = null; }
 };
 ctrl.addEventListener('pointerup', soltar); ctrl.addEventListener('pointercancel', soltar);
+// dirección hacia el rival (para cuando mantienes un rayo sin arrastrar)
+function haciaRival() {
+  const v = vista(), yo = v?.jug[pid]; if (!yo) return null;
+  const r = Object.values(v.jug).find(o => o.id !== pid && !o.salvaje && !o.muerto);
+  return r ? [r.x - yo.x, r.y - yo.y] : [Math.cos(yo.dir), Math.sin(yo.dir)];
+}
+setInterval(() => {   // si mantienes sin arrastrar, el rayo va buscando al rival
+  for (const t of toques.values()) if (t.tipo === 'btn' && t.mantener && !t.movio) miEntrada.apunta = haciaRival();
+  if (teclaMantenida) { const a = apuntarRaton(teclaMantenida); miEntrada.apunta = a.auto ? haciaRival() : [a.ax, a.ay]; }
+}, 100);
 function accion(k, a) {
-  const acc = k === 'elegir' ? { k, slot: a.slot, op: a.op } : { k, ax: a.ax || 0, ay: a.ay || 0, auto: !!a.auto };
+  const acc = k === 'soltar' ? { k } : k === 'elegir' ? { k, slot: a.slot, op: a.op } : { k, ax: a.ax || 0, ay: a.ay || 0, auto: !!a.auto };
   miEntrada.acc.push(acc);
   if (miEntrada.acc.length > 6) miEntrada.acc.splice(0, miEntrada.acc.length - 6);
 }
@@ -588,11 +607,12 @@ addEventListener('keydown', e => {
   if (document.activeElement.tagName === 'INPUT') return;
   const k = e.key.toLowerCase(); teclas.add(k); teclasAEntrada();
   const mapa = { q: 's1', e: 's2', r: 'def' };
-  if (mapa[k] && !e.repeat) accion(mapa[k], apuntarRaton(mapa[k]));
+  if (mapa[k] && !e.repeat) { accion(mapa[k], apuntarRaton(mapa[k])); const yo = vista()?.jug[pid]; if (yo && S.ataque(yo, mapa[k])?.mantener) teclaMantenida = mapa[k]; }
   if ((k === ' ' || k === 'shift') && !e.repeat) accion('dash', { ax: miEntrada.mx, ay: miEntrada.my });
   if ((k === '1' || k === '2') && cartas) elegirCarta(k === '1' ? 'a' : 'b');
 });
-addEventListener('keyup', e => { teclas.delete(e.key.toLowerCase()); teclasAEntrada(); });
+let teclaMantenida = null;
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); teclas.delete(k); teclasAEntrada(); if (teclaMantenida && ({ q: 's1', e: 's2' })[k] === teclaMantenida) { accion('soltar', {}); teclaMantenida = null; miEntrada.apunta = null; } });
 function teclasAEntrada() {
   if (tactil) return;
   miEntrada.mx = (teclas.has('d') || teclas.has('arrowright') ? 1 : 0) - (teclas.has('a') || teclas.has('arrowleft') ? 1 : 0);
@@ -612,13 +632,13 @@ setInterval(() => {
   if (soyHost || !red || !conectado()) return;
   // los botones y la palanca viajan juntos 10 veces por segundo (así no nos pasamos del límite de mensajes)
   const s = miEntrada.mx.toFixed(2) + miEntrada.my.toFixed(2);
-  if (s === ultEnviado && s === '0.000.00' && !miEntrada.acc.length) return;
-  ultEnviado = s; red.send({ type: 'broadcast', event: 'in', payload: { pid, mx: +miEntrada.mx.toFixed(2), my: +miEntrada.my.toFixed(2), acc: miEntrada.acc.splice(0, 4) } });
+  if (s === ultEnviado && s === '0.000.00' && !miEntrada.acc.length && !miEntrada.apunta) return;
+  ultEnviado = s; red.send({ type: 'broadcast', event: 'in', payload: { pid, mx: +miEntrada.mx.toFixed(2), my: +miEntrada.my.toFixed(2), acc: miEntrada.acc.splice(0, 4), ap: miEntrada.apunta && miEntrada.apunta.map(v => Math.round(v * 100) / 100) } });
 }, 1000 / 10);
 
 // ---------- escoger ataque nuevo (cartas) ----------
 let cartas = null;
-const DESCRIP = { proyectil: 'Lanza un disparo', linea: 'Golpe en línea recta', area: 'Cae donde apuntes', nova: 'Explota a tu alrededor', dash: 'Te lanzas contra ellos', blink: 'Te teletransportas', escudo: 'Te pone un escudo', invis: 'Te vuelves invisible', gancho: 'Jala al enemigo hacia ti', cadena: 'Salta entre enemigos', cura: 'Te curas vida', haz: 'Rayo continuo (si choca con otro rayo, ¡se empujan!)', excavar: 'Te metes bajo tierra y sales golpeando', salto: 'Saltas por encima de todo y caes golpeando' };
+const DESCRIP = { proyectil: 'Lanza un disparo', linea: 'Golpe en línea recta', area: 'Cae donde apuntes', nova: 'Explota a tu alrededor', dash: 'Te lanzas contra ellos', blink: 'Te teletransportas', escudo: 'Te pone un escudo', invis: 'Te vuelves invisible', gancho: 'Jala al enemigo hacia ti', cadena: 'Salta entre enemigos', cura: 'Te curas vida', haz: 'Rayo continuo (si choca con otro rayo, ¡se empujan!)', excavar: 'Te metes bajo tierra y sales golpeando', salto: 'Saltas por encima de todo y caes golpeando', agarre: 'Lo agarras, le pegas y lo lanzas', rafaga: 'Varios golpes seguidos muy rápidos' };
 function descripcion(s) {
   const x = [DESCRIP[s.t]];
   if (s.quema) x.push('quema'); if (s.aturde) x.push('aturde'); if (s.lento) x.push('pone lento'); if (s.empuja) x.push('empuja'); if (s.refleja) x.push('devuelve daño');
@@ -774,6 +794,8 @@ function particula(x, y, z, color, n = 8, vel = 160, vida = .5, tam = 4) {
   for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = vel * (.3 + Math.random()); parts.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + Math.random() * 120, vida, max: vida, color, tam: tam * (.6 + Math.random() * .8) }); }
   if (parts.length > 900) parts.splice(0, parts.length - 900);
 }
+let tCombo;
+function mostrarCombo(n) { const c = $('combo'); c.textContent = `${n} HIT COMBO!`; c.classList.remove('ver'); void c.offsetWidth; c.classList.add('ver'); clearTimeout(tCombo); tCombo = setTimeout(() => c.classList.remove('ver'), 1100); }
 function grande(t, sub, color, ms = 1300) { const g = $('grande'); g.innerHTML = `<span style="color:${color || '#fff'}">${t}</span>${sub ? `<small>${sub}</small>` : ''}`; g.classList.add('ver'); clearTimeout(g._t); g._t = setTimeout(() => g.classList.remove('ver'), ms); }
 const feed = [];
 function alFeed(html) { feed.unshift({ html, t: performance.now() }); feed.length = Math.min(feed.length, 4); }
@@ -805,6 +827,9 @@ function efectos(evs, v) {
     if (e.t === 'linea' && e.gordo) efecto('rayoCielo', { x: e.x2, y: e.y2 }, .45);
     if (e.t === 'linea' && e.e === 'planta') { efecto('latigo', { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 }, .4); continue; }
     if (e.t === 'blink') efecto('zas', { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2 }, .3);
+    if (e.t === 'combo' && (e.de === pid || e.a === pid || !J(pid))) mostrarCombo(e.n);
+    if (e.t === 'agarra') { const p = J(e.id); if (p) { efecto('nombre', { id: e.id, n: e.n, color: col(p.especie) }, 1.1); estrellas.push({ x: J(e.a)?.x || p.x, y: J(e.a)?.y || p.y, vida: .2, r: 28 }); cam.golpe = Math.max(cam.golpe || 0, .12); } }
+    if (e.t === 'lanzado') { const a = J(e.id); particula(e.x, e.y, 10, '#ffffff', 24, 260, .6, 5); estrellas.push({ x: e.x, y: e.y, vida: .25, r: 40 }); setTimeout(() => { const v2 = vista(), o = v2?.jug[e.id]; if (o) { marca(o.x, o.y, e.estrella ? 'crater' : 'grieta', e.estrella ? 50 : 36); particula(o.x, o.y, 4, '#b89a6a', 30, 220, .7, 6); if (e.estrella) efecto('tierra', { x: o.x, y: o.y, r: 90 }, .6); } }, 260); const yo = J(pid); if (yo && Math.hypot(yo.x - e.x, yo.y - e.y) < 700) { cam.temblor = Math.min(20, cam.temblor + 14); cam.golpe = Math.max(cam.golpe || 0, .2); } }
     if (e.t === 'dmg') { const p = J(e.id); golpeados[e.id] = performance.now(); if (p && e.v >= 8) estrellas.push({ x: p.x + (Math.random() - .5) * 14, y: p.y, vida: .2, r: 14 + Math.min(20, e.v * .25) }); if (p) { textos.push({ x: p.x + (Math.random() - .5) * 20, y: p.y, z: 50 + (p.r || 24), v: e.v, vida: .9, color: e.id === pid ? '#ff6b6b' : e.de === pid ? '#ffe066' : '#fff' }); particula(p.x, p.y, 20, col(e.e), 5, 120, .35, 3); if (e.id === pid) cam.temblor = Math.min(14, cam.temblor + e.v * .08); } }
     else if (e.t === 'boom') { marca(e.x, e.y, e.crater || e.def ? 'crater' : e.e === 'fuego' ? 'quemado' : 'grieta', Math.min(e.def ? 70 : 55, e.r * (e.def ? .4 : .45))); if (e.def || e.crater) { const yo = J(pid); if (yo && Math.hypot(yo.x - e.x, yo.y - e.y) < 700) cam.golpe = Math.max(cam.golpe || 0, e.def ? .35 : .15); } particula(e.x, e.y, 10, col(e.e), e.def ? 70 : 28, e.r * 2, .7, e.def ? 7 : 5); particula(e.x, e.y, 10, ESPECIES[e.e]?.color2 || '#fff', e.def ? 30 : 12, e.r * 1.1, .5, 4); rayos.push({ anillo: 1, x: e.x, y: e.y, r: e.r, vida: .45, max: .45, color: col(e.e) }); const yo = J(pid); if (yo && Math.hypot(yo.x - e.x, yo.y - e.y) < 600) cam.temblor = Math.min(18, cam.temblor + (e.def ? 16 : 6)); }
     else if (e.t === 'linea') { rayos.push({ ...e, vida: .3, max: .3, color: col(e.e), semilla: Math.random() * 1000 }); particula(e.x2, e.y2, 16, col(e.e), 10, 200, .4, 3); }
@@ -980,9 +1005,26 @@ function montanita(p, t) {   // excavando: se ve la tierra moviéndose
   ctx.fillStyle = '#8a6a3a'; for (let j = 0; j < 5; j++) ctx.fillRect(x - 16 + j * 7, y - 6 - Math.abs(Math.sin(t * 12 + j)) * 6, 4, 3);
   if (Math.random() < .5) particula(p.x, p.y, 4, '#8a6a3a', 1, 60, .4, 3);
 }
+const HIST_HAZ = {};
+// puntos del rayo curvo: lo que está lejos salió antes, cuando apuntabas a otro lado (como una manguera)
+function curvaHaz(h) {
+  const ahora = performance.now(), hs = HIST_HAZ[h.id] ||= [];
+  hs.unshift({ t: ahora, dx: h.dx, dy: h.dy }); if (hs.length > 90) hs.length = 90;
+  const L = Math.hypot(h.x2 - h.x1, h.y2 - h.y1), n = 14, pts = [[h.x1, h.y1]];
+  let x = h.x1, y = h.y1;
+  for (let i = 1; i <= n; i++) {
+    const viejo = (L * i / n) / 1.1;   // ms de atraso según la distancia
+    const d = hs.find(q => ahora - q.t >= viejo) || hs[hs.length - 1];
+    x += d.dx * L / n; y += d.dy * L / n; pts.push([x, y]);
+  }
+  return pts;
+}
+function trazar(pts, z) { ctx.beginPath(); pts.forEach(([x, y], i) => { const [sx, sy] = P(x, y, z); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); }
 function haz(h, t) {
+  if (h.mantener) h.pts = curvaHaz(h);
   if (h.e === 'fuego') return hazFuego(h, t);
   if (h.e === 'agua') return hazAgua(h, t);
+  if (h.e === 'rayo' && h.pts) return hazRayo(h, t);
   const E = ESPECIES[h.e], [x1, y1] = P(h.x1, h.y1, 20), [x2, y2] = P(h.x2, h.y2, 20), k = Math.min(1, h.dura / .15, (h.total - h.dura) / .08 + .3);
   const ancho = h.ancho * (0.85 + Math.sin(t * 40) * .15) * k;
   ctx.lineCap = 'round';
@@ -995,7 +1037,26 @@ function haz(h, t) {
   if (Math.random() < .9) { const q = Math.random(); particula(h.x1 + (h.x2 - h.x1) * q, h.y1 + (h.y2 - h.y1) * q, 20, h.e === 'fuego' ? (Math.random() < .5 ? '#ffd166' : '#ff6a2b') : '#e8f6ff', 1, 50, .3, 4); }
   if (h.choque) { const [cx, cy] = P(h.choque[0], h.choque[1], 20); ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .8; ctx.beginPath(); ctx.arc(cx, cy, ancho * (1 + Math.random() * .6), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
 }
+function hazRayo(h, t) {   // rayo eléctrico curvo y en zigzag
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [w, c, zz] of [[h.ancho * 1.4, '#ffd21f55', 0], [h.ancho * .7, '#ffe96bcc', 6], [3, '#ffffff', 10]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = w * (.85 + Math.random() * .3); ctx.beginPath();
+    h.pts.forEach(([x, y], i) => { const [sx, sy] = P(x + (i && i < h.pts.length - 1 ? (Math.random() - .5) * zz * 2 : 0), y + (i ? (Math.random() - .5) * zz * 2 : 0), 20); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  const [ex, ey] = h.pts[h.pts.length - 1]; particula(ex, ey, 20, '#fff6b0', 2, 180, .25, 3);
+}
 function hazFuego(h, t) {
+  if (h.pts) {   // cono de fuego curvo: bolas de llama sobre la curva, más grandes al final
+    ctx.globalCompositeOperation = 'lighter';
+    const P2 = h.pts, n = P2.length - 1;
+    for (let i = n; i >= 0; i--) { const q = i / n, [x, y] = P2[i], [sx, sy] = P(x, y, 20 + q * 6), r = 6 + q * h.ancho * 1.3 * (.8 + Math.random() * .4); ctx.fillStyle = q < .25 ? '#fff3b0cc' : q < .6 ? '#ffb43acc' : '#ff5a1aaa'; ctx.beginPath(); ctx.arc(sx + (Math.random() - .5) * 5, sy + (Math.random() - .5) * 5, r, 0, 7); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over';
+    if (Math.random() < .7) { const [x, y] = P2[n]; parts.push({ x, y, z: 30, vx: 0, vy: 0, vz: 60, vida: .7, max: .7, color: '#4a4440', tam: 6 }); }
+    if (h.choque) choqueRayo(h);
+    return;
+  }
   const L = Math.hypot(h.x2 - h.x1, h.y2 - h.y1), n = Math.max(4, Math.floor(L / 16));
   ctx.globalCompositeOperation = 'lighter';
   for (let i = n; i >= 0; i--) {
@@ -1009,6 +1070,14 @@ function hazFuego(h, t) {
   if (h.choque) choqueRayo(h);
 }
 function hazAgua(h, t) {
+  if (h.pts) {   // chorro curvo con espuma
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [w, c] of [[h.ancho * 1.5, '#1f6fd0aa'], [h.ancho, '#3fa7ff'], [h.ancho * .45, '#bfe6ff']]) { ctx.strokeStyle = c; ctx.lineWidth = w * (.9 + Math.sin(t * 30) * .1); trazar(h.pts, 20); ctx.stroke(); }
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([6, 16]); ctx.lineDashOffset = -t * 300; trazar(h.pts, 22); ctx.stroke(); ctx.setLineDash([]);
+    const [ex, ey] = h.pts[h.pts.length - 1]; for (let i = 0; i < 3; i++) particula(ex, ey, 20, Math.random() < .5 ? '#bfe6ff' : '#ffffff', 1, 160, .35, 3);
+    if (h.choque) choqueRayo(h);
+    return;
+  }
   const [x1, y1] = P(h.x1, h.y1, 20), [x2, y2] = P(h.x2, h.y2, 20), L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
   ctx.lineCap = 'round';
   for (const [w, c] of [[h.ancho * 1.5, '#1f6fd0aa'], [h.ancho, '#3fa7ff'], [h.ancho * .45, '#bfe6ff']]) { ctx.strokeStyle = c; ctx.lineWidth = w * (.9 + Math.sin(t * 30) * .1); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
@@ -1233,7 +1302,8 @@ function dibujarJugador(p, t) {
   criatura(ctx, p, sx, sy, t, { z: p.z || 0, flash: Math.max(0, 1 - (performance.now() - (golpeados[p.id] || 0)) / 160), mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.def >= 100 ? E.color : null, brillo: !p.salvaje && !!p.etapa });
   ctx.restore();
   if (p.ef?.aturde > 0) { ctx.fillStyle = '#ffe14a'; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * r * .9, sy - r * 2.6 + Math.sin(a) * 4, 3.5, 0, 7); ctx.fill(); } }
-  if (p.ef?.dash > 0) { particula(p.x, p.y, 6, p.especie === 'fuego' ? (Math.random() < .5 ? '#ff8a1f' : '#ffd166') : '#b89a6a', 3, 70, .5, p.especie === 'fuego' ? 6 : 8); }
+  if (p.ef?.dash > 0) { particula(p.x, p.y, 6, p.especie === 'fuego' ? (Math.random() < .5 ? '#ff8a1f' : '#ffd166') : p.especie === 'rayo' ? '#fff38a' : p.especie === 'agua' ? '#bfe6ff' : '#b89a6a', 3, 70, .5, p.especie === 'fuego' ? 6 : 8); }
+  if (p.ef?.agarra) { ctx.strokeStyle = ESPECIES[p.especie].color; ctx.lineWidth = 3; ctx.globalAlpha = .7; ctx.beginPath(); ctx.ellipse(sx, sy - r, r * 1.6 + Math.sin(t * 20) * 3, r * 1.2, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   if (p.ef?.quema > 0 && Math.random() < .3) particula(p.x + (Math.random() - .5) * 20, p.y, 30, '#ff8a1f', 1, 30, .4, 4);
   if (p.ef?.lento > 0 && Math.random() < .2) particula(p.x, p.y, 10, '#7cc6ff', 1, 30, .4, 3);
   const y = sy - (p.z || 0) - r * (p.salvaje && p.tipo === 'grande' ? 3.6 : 2.6) - 14;
