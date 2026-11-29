@@ -15,6 +15,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 1
@@ -35,6 +55,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 1
@@ -55,6 +95,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 1
@@ -75,6 +135,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 2
@@ -95,6 +175,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 3
@@ -115,6 +215,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 3
@@ -135,6 +255,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 2
@@ -155,6 +295,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 2
@@ -175,6 +335,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 2
@@ -195,6 +375,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 1
@@ -215,6 +415,26 @@
    [
     "ataca",
     3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
    ]
   ],
   "patas": 2

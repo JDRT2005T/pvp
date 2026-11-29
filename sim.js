@@ -284,13 +284,13 @@ function usar(w, p, acc) {
   }
   if (k === 'def') {
     if (p.def < 100) return;
-    p.def = 0; p.defVeces++; p.golpe = .4;
+    p.def = 0; p.defVeces++; p.golpe = .5; p.pose = ataque(p, 'def')?.t;
     return lanzar(w, p, ataque(p, 'def'), acc, 'def');
   }
   if (!['b', 's1', 's2'].includes(k) || p.cd[k] > 0) return;
   const s = ataque(p, k); if (!s) return;
   p.cd[k] = s.cd * (1 - .04 * (p.mej?.r || 0));
-  p.golpe = .25;
+  p.pose = s.t; p.golpe = ['dash', 'rafaga', 'agarre'].includes(s.t) ? .25 : .4;   // cuánto dura la postura del ataque
   lanzar(w, p, s, acc, k);
 }
 function lanzar(w, p, s, acc, k) {
@@ -631,6 +631,7 @@ export function foto(w, completa = true) {
       const ef = {};
       for (const [k, v] of Object.entries(p.ef)) if (v && k !== 'golpeados' && (p.ef.dash > 0 || !['dashX', 'dashY', 'dash', 'dashK'].includes(k))) ef[k] = typeof v === 'number' ? r1(v) : v;
       const q = { id: p.id, x: r1(p.x), y: r1(p.y), dir: Math.round(p.dir * 100) / 100, vida: Math.round(p.vida), max: p.max, r: r1(p.r), cd: Object.fromEntries(Object.entries(p.cd).map(([k, v]) => [k, r1(v)])), ef, muerto: r1(p.muerto), golpe: r1(p.golpe || 0) };
+      if (p.golpe > 0 && p.pose) q.pose = p.pose;
       if (p.z > 0) q.z = r1(p.z);
       if (p.ultimo) { q.ultimo = p.ultimo; q.ultimoT = r1(p.ultimoT); }
       if (p.salvaje) { delete q.max; delete q.r; delete q.cd; if (!q.golpe) delete q.golpe; if (!Object.keys(ef).length) delete q.ef; if (!q.muerto) delete q.muerto; q.salvaje = 1; }   // lo fijo se rearma con completar()

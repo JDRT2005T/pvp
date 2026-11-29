@@ -297,8 +297,10 @@ function criatura(c, p, x, y, t, op = {}) {
     // animación cuadro por cuadro (patas, cuerpo y cola se mueven por separado)
     const alto = p.salvaje ? (p.tipo === 'grande' ? 92 : 44) : (et ? 86 : 54);
     const m = hj.meta, base = m.h - 2 * m.pad, esc = alto / base;
+    const filas = m.filas.map(f => f[0]), idx = n => Math.max(0, filas.indexOf(n));
     let fila = 0, col = Math.floor(t * 3 + (p.x || 0) * .01) % 4;                       // quieta: respira despacio
-    if (op.golpe > 0) { fila = 2; col = Math.min(2, Math.floor((1 - op.golpe) * 3)); }    // atacando
+    if (op.pose && filas.includes(op.pose[0])) { fila = idx(op.pose[0]); col = Math.min(m.filas[fila][1] - 1, op.pose[1]); }   // postura del ataque
+    else if (op.golpe > 0) { fila = 2; col = Math.min(2, Math.floor((1 - op.golpe) * 3)); }    // atacando
     else if (mov > .4) { fila = 1; col = Math.floor(t * 9) % 4; }                         // caminando
     c.restore(); c.save(); c.translate(x, y - alt);   // sin los meneos de antes: ahora se mueve el dibujo
     if (op.alpha != null) c.globalAlpha *= op.alpha;
@@ -1287,6 +1289,25 @@ function proyectil(b, v) {
   if (Math.random() < .5) parts.push({ x: b.x, y: b.y, z: 18, vx: (Math.random() - .5) * 40, vy: (Math.random() - .5) * 40, vz: 0, vida: .3, max: .3, color: E.color, tam: b.r * .6 });
 }
 const ultPos = {};
+// qué postura usa cada criatura según lo que esté haciendo (las hojas tienen: lanzar, agarrar, golpeado, saltar, cargar)
+const LANZA = ['proyectil', 'haz', 'linea', 'cadena', 'area', 'nova', 'escudo', 'cura', 'invis', 'blink', 'gancho', 'excavar'];
+function postura(p, t) {
+  if (p.salvaje || p.muerto) return null;
+  const ef = p.ef || {};
+  if (ef.agarrado) return ['golpeado', Math.floor(t * 10) % 2];
+  if (ef.agarra) return ['agarrar', 1 + Math.floor(t * 7) % 3];
+  if (ef.salto > 0 || (p.z || 0) > 4) return ['saltar', (ef.saltoT ? (1 - ef.salto / ef.saltoT) : .5) < .5 ? 1 : 2];
+  if (ef.canaliza > 0) return ['cargar', Math.floor(t * 14) % 4];
+  const g = golpeados[p.id] && performance.now() - golpeados[p.id];
+  if (g != null && g < 260 && !(p.golpe > 0)) return ['golpeado', g < 130 ? 0 : 1];
+  if (p.golpe > 0 && p.pose) {
+    const dur = ['dash', 'rafaga', 'agarre'].includes(p.pose) ? .25 : p.pose && p.golpe > .4 ? .5 : .4, k = 1 - p.golpe / dur;
+    if (p.pose === 'agarre') return ['agarrar', 0];
+    if (p.pose === 'salto') return ['saltar', 0];
+    if (LANZA.includes(p.pose)) return ['lanzar', Math.min(3, Math.floor(k * 4))];
+  }
+  return null;
+}
 function dibujarJugador(p, t) {
   const ap = p.salvaje ? 1 : aparicion(p); if (ap <= 0) return;
   const [sx, sy] = P(p.x, p.y), r = p.r || 24;
@@ -1299,7 +1320,7 @@ function dibujarJugador(p, t) {
   ctx.save();
   if (ap < 1) { ctx.translate(sx, sy); ctx.scale(ap, ap); ctx.translate(-sx, -sy); }
   if (dest) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 30; }
-  criatura(ctx, p, sx, sy, t, { z: p.z || 0, flash: Math.max(0, 1 - (performance.now() - (golpeados[p.id] || 0)) / 160), mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.def >= 100 ? E.color : null, brillo: !p.salvaje && !!p.etapa });
+  criatura(ctx, p, sx, sy, t, { pose: postura(p, t), z: p.z || 0, flash: Math.max(0, 1 - (performance.now() - (golpeados[p.id] || 0)) / 160), mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.def >= 100 ? E.color : null, brillo: !p.salvaje && !!p.etapa });
   ctx.restore();
   if (p.ef?.aturde > 0) { ctx.fillStyle = '#ffe14a'; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * r * .9, sy - r * 2.6 + Math.sin(a) * 4, 3.5, 0, 7); ctx.fill(); } }
   if (p.ef?.dash > 0) { particula(p.x, p.y, 6, p.especie === 'fuego' ? (Math.random() < .5 ? '#ff8a1f' : '#ffd166') : p.especie === 'rayo' ? '#fff38a' : p.especie === 'agua' ? '#bfe6ff' : '#b89a6a', 3, 70, .5, p.especie === 'fuego' ? 6 : 8); }
