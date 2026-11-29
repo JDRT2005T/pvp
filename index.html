@@ -509,6 +509,7 @@ function agregarBot() {
 function comando(c) {
   if (!mundo || mundo.fase !== 'lobby') return;
   if (c.k === 'bot') agregarBot();
+  if (c.k === 'porLado' && [1, 2, 3].includes(c.n)) mundo.porLado = c.n;   // cuántas criaturas por lado (lo escoge cualquiera de los que van a pelear)
   if (c.k === 'quitar' && String(c.id).startsWith('bot')) mundo.cola = mundo.cola.filter(x => x !== c.id);
   sincronizarJugadores();
   if (c.k === 'empezar' && Object.keys(mundo.jug).length >= 2) S.empezar(mundo);
@@ -1467,6 +1468,8 @@ function pintarLobby(v = vista()) {
   const html = `<h3>${practica ? '🤖 PRÁCTICA 1 VS 1' : '⚔️ DUELO 1 VS 1'}</h3>
     ${js.map(p => `<div class="jl">${p.lado ? '🔵' : '🔴'} ${esc(p.nombre)} ${eq(p)}${p.bot ? '<span class="chip">bot</span>' : ''}${p.id === pid ? '<span class="chip">tú</span>' : ''}${p.bot && !practica ? `<button class="x" data-quitar="${p.id}">✕</button>` : ''}</div>`).join('<div style="text-align:center;font:400 16px Lilita One">VS</div>')}
     ${cola.length ? `<div class="pie">Siguen: ${cola.map(esc).join(', ')} (el que gana se queda)</div>` : ''}
+    <div class="fila" style="align-items:center;gap:6px"><span style="font-weight:900">Criaturas por lado:</span>${[1, 2, 3].map(n => `<button class="btn${(v.porLado || 3) === n ? ' oro' : ''}" data-porlado="${n}" style="min-width:0;flex:0 0 46px;padding:8px">${n}</button>`).join('')}</div>
+    ${js.some(p => (p.equipo || []).length < (v.porLado || 3)) ? `<div class="pie">⚠️ ${js.filter(p => (p.equipo || []).length < (v.porLado || 3)).map(p => esc(p.nombre)).join(' y ')} tiene menos criaturas: pelearán ${Math.min(v.porLado || 3, ...js.map(p => (p.equipo || []).length))} contra ${Math.min(v.porLado || 3, ...js.map(p => (p.equipo || []).length))}</div>` : ''}
     <div class="fila">${js.length < 2 ? '<button class="btn" id="lbBot">+ Rival bot</button>' : ''}<button class="btn" id="lbEsp">🎒 Mi equipo</button>${!practica ? '<button class="btn" id="lbCompartir">📲 Invitar</button>' : ''}</div>
     <div class="fila"><button class="btn prin" id="lbEmpezar" ${js.length < 2 ? 'disabled' : ''}>${js.length < 2 ? 'Falta un rival (o un bot)' : '⚔️ ¡A PELEAR!'}</button></div>`;
   if (html === lobbyCache) return; lobbyCache = html;
@@ -1476,6 +1479,7 @@ function pintarLobby(v = vista()) {
   $('lbEsp').onclick = () => { $('menu').classList.remove('oculto'); $('btnEntrar').classList.add('oculto'); $('btnPractica').textContent = '✅ Listo'; $('btnPractica').onclick = () => { if (!listoNombre()) return; $('menu').classList.add('oculto'); $('btnPractica').textContent = '🤖 Practicar con bots'; $('btnPractica').onclick = () => listoNombre() && entrar(true); if (practica) { mundo.datos[pid] = datosYo(); sincronizarJugadores(); } else actualizarPresencia(); }; };
   if ($('lbCompartir')) $('lbCompartir').onclick = () => { const t = `⚔️ Ven a un duelo en la Arena de Criaturas: ${location.href}`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else open('https://wa.me/?text=' + encodeURIComponent(t)); };
   for (const b of L.querySelectorAll('[data-quitar]')) b.onclick = () => pedir({ k: 'quitar', id: b.dataset.quitar });
+  for (const b of L.querySelectorAll('[data-porlado]')) b.onclick = () => { if (!v.jug[pid] && !practica) return aviso('Solo lo escogen los que van a pelear'); pedir({ k: 'porLado', n: +b.dataset.porlado }); };
 }
 // ---------- final: monedas y mejoras ----------
 function mostrarFinal() {

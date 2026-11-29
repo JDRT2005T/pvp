@@ -163,7 +163,7 @@ export function empezar(w) {
   const pisos = Object.keys(PISOS); w.piso = pisos[Math.floor(Math.random() * pisos.length)]; usarPiso(w.piso);
   ponerSalvajes(w);
   // duelo parejo: si uno tiene menos criaturas, los dos pelean con la misma cantidad
-  const n = Math.min(...jugadores(w).map(p => (p.equipo || [p.especie]).length));
+  const n = Math.min(w.porLado || 3, ...jugadores(w).map(p => (p.equipo || [p.especie]).length));   // los que escogieron en la sala (o menos si alguien no tiene tantas)
   for (const p of jugadores(w)) if (p.equipo) p.equipo = p.equipo.slice(0, n);
   for (const p of jugadores(w)) { reiniciar(p); p.muerto = 0; renacer(w, p); }
   for (const p of jugadores(w)) w.ev.push({ t: 'lanza', id: p.id, lado: p.lado, intro: 1 });
@@ -628,7 +628,7 @@ const EF0 = efVacio();
 const FIJOS = ['nombre', 'bot', 'nivelBot', 'mej', 'fuerza', 'equipo', 'lado'];
 export function foto(w, completa = true) {
   return {
-    sala: w.sala, piso: w.piso, t: r1(w.t), fase: w.fase,
+    sala: w.sala, piso: w.piso, porLado: w.porLado || 3, t: r1(w.t), fase: w.fase,
     cola: completa ? w.cola : undefined, nombres: completa ? Object.fromEntries((w.cola || []).map(id => [id, w.datos?.[id]?.nombre || '?'])) : undefined, fin: r1(w.fin), cuenta: r1(w.cuenta), sig: w.sig, ganador: w.ganador, ronda: w.ronda,
     jug: Object.fromEntries(Object.values(w.jug).map(p => {
       const ef = {};
