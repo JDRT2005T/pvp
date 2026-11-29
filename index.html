@@ -255,9 +255,42 @@ function criatura(c, p, x, y, t, op = {}) {
   c.translate(golpe * 9 * mira, -salto);
   c.scale(mira * (1 + golpe * .12), 1 - golpe * .1);
   if (op.aura) { const g = c.createRadialGradient(0, -20, 4, 0, -20, 70); g.addColorStop(0, op.aura + '88'); g.addColorStop(1, op.aura + '00'); c.fillStyle = g; c.beginPath(); c.arc(0, -20, 70, 0, 7); c.fill(); }
-  if (p.salvaje) DIBUJO_SALVAJE[p.tipo](c, t, fase);
-  else DIBUJOS[p.especie](c, op.etapa ?? S.etapa(p), t, fase, ESPECIES[p.especie], op.brillo ? ESPECIES[p.especie].color : '#1d1410');
+  const et = p.salvaje ? 0 : op.etapa ?? S.etapa(p), spr = sprite(p.salvaje ? 'salvaje_' + p.tipo : p.especie + (et + 1));
+  if (spr) {
+    // sprite en pixel art: respira quieto, se mece al caminar y parpadea en blanco cuando le pegan
+    const alto = p.salvaje ? (p.tipo === 'grande' ? 92 : 44) : [54, 68, 86][et];
+    const res = 1 + Math.sin(t * 3 + (p.x || 0)) * .025 * (1 - mov), ladeo = Math.sin(fase) * .06 * mov;
+    const w = spr.img.width * alto / spr.img.height;
+    c.rotate(ladeo); c.scale(2 - res, res);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(spr.img, -w / 2, -alto, w, alto);
+    if (op.flash > 0) { c.globalAlpha *= op.flash; c.drawImage(spr.blanco, -w / 2, -alto, w, alto); }
+    if (op.brillo && !p.salvaje) { c.globalAlpha = .35 + Math.sin(t * 6) * .15; c.globalCompositeOperation = 'lighter'; c.drawImage(spr.img, -w / 2, -alto, w, alto); }
+  }
+  else if (p.salvaje) DIBUJO_SALVAJE[p.tipo](c, t, fase);
+  else DIBUJOS[p.especie](c, et, t, fase, ESPECIES[p.especie], op.brillo ? ESPECIES[p.especie].color : '#1d1410');
   c.restore();
+}
+// sprites hechos con IA y pasados a pixel art (criaturas/*.png); si falta alguno se dibuja a mano
+const SPRITES = {};
+const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2'.split(' ');   // los que ya están hechos
+function sprite(nombre) {
+  let s = SPRITES[nombre];
+  if (!s && !HAY.includes(nombre)) {   // mientras llega la final, usa la anterior (más grande); si no hay nada, se dibuja a mano
+    const prev = nombre.replace(/3$/, '2');
+    return prev !== nombre && HAY.includes(prev) ? sprite(prev) : null;
+  }
+  if (!s) {
+    s = SPRITES[nombre] = { img: new Image(), listo: false };
+    s.img.onload = () => {
+      const b = document.createElement('canvas'); b.width = s.img.width; b.height = s.img.height;
+      const x = b.getContext('2d'); x.drawImage(s.img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, b.width, b.height);
+      s.blanco = b; s.listo = true;
+    };
+    s.img.onerror = () => { s.falta = true; };
+    s.img.src = 'criaturas/' + nombre + '.png';
+  }
+  return s.listo ? s : null;
 }
 
 // ---------- menú ----------
@@ -514,7 +547,10 @@ function elegirCarta(op) { const slot = $('elegir').dataset.slot; if (!slot) ret
 $('elegir').addEventListener('pointerdown', e => { const c = e.target.closest('.carta'); if (c) { e.stopPropagation(); elegirCarta(c.dataset.op); } });
 
 // ---------- dibujo del mundo ----------
-const cv = $('juego'), ctx = cv.getContext('2d');
+// el mundo se dibuja chiquito (300 pixeles de alto) y se agranda sin suavizar: así todo queda en pixel art como los juegos clásicos
+const cv = $('juego'), pantalla = cv.getContext('2d'), bajo = document.createElement('canvas');
+let ctx = bajo.getContext('2d');
+const ALTO_PIX = 300;
 let DPR = 1;
 function ajustar() { DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; }
 ajustar();
@@ -545,7 +581,7 @@ const piso = document.createElement('canvas'); piso.width = MAPA.w; piso.height 
 const HOJAS = [];
 { let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   MAPA.pasto.forEach(([x, y, rr], i) => { for (let j = 0; j < rr * .9; j++) { const a = r() * 7, d = Math.sqrt(r()) * rr * .95; HOJAS.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, h: 22 + r() * 16, f: r() * 7, mata: i + 1 }); } }); }
-const parts = [], textos = [], rayos = [], destellos = {};
+const parts = [], textos = [], rayos = [], destellos = {}, golpeados = {};
 function particula(x, y, z, color, n = 8, vel = 160, vida = .5, tam = 4) {
   for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = vel * (.3 + Math.random()); parts.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 40 + Math.random() * 120, vida, max: vida, color, tam: tam * (.6 + Math.random() * .8) }); }
   if (parts.length > 900) parts.splice(0, parts.length - 900);
@@ -558,7 +594,7 @@ function efectos(evs, v) {
   const w = v || vista(); if (!w) return;
   const J = id => w.jug[id], col = e => ESPECIES[e]?.color || '#fff';
   for (const e of evs) {
-    if (e.t === 'dmg') { const p = J(e.id); if (p) { textos.push({ x: p.x + (Math.random() - .5) * 20, y: p.y, z: 50 + (p.r || 24), v: e.v, vida: .9, color: e.id === pid ? '#ff6b6b' : e.de === pid ? '#ffe066' : '#fff' }); particula(p.x, p.y, 20, col(e.e), 5, 120, .35, 3); if (e.id === pid) cam.temblor = Math.min(14, cam.temblor + e.v * .08); } }
+    if (e.t === 'dmg') { const p = J(e.id); golpeados[e.id] = performance.now(); if (p) { textos.push({ x: p.x + (Math.random() - .5) * 20, y: p.y, z: 50 + (p.r || 24), v: e.v, vida: .9, color: e.id === pid ? '#ff6b6b' : e.de === pid ? '#ffe066' : '#fff' }); particula(p.x, p.y, 20, col(e.e), 5, 120, .35, 3); if (e.id === pid) cam.temblor = Math.min(14, cam.temblor + e.v * .08); } }
     else if (e.t === 'boom') { particula(e.x, e.y, 10, col(e.e), e.def ? 70 : 28, e.r * 2, .7, e.def ? 7 : 5); particula(e.x, e.y, 10, ESPECIES[e.e]?.color2 || '#fff', e.def ? 30 : 12, e.r * 1.1, .5, 4); rayos.push({ anillo: 1, x: e.x, y: e.y, r: e.r, vida: .45, max: .45, color: col(e.e) }); const yo = J(pid); if (yo && Math.hypot(yo.x - e.x, yo.y - e.y) < 600) cam.temblor = Math.min(18, cam.temblor + (e.def ? 16 : 6)); }
     else if (e.t === 'linea') { rayos.push({ ...e, vida: .3, max: .3, color: col(e.e), semilla: Math.random() * 1000 }); particula(e.x2, e.y2, 16, col(e.e), 10, 200, .4, 3); }
     else if (e.t === 'golpe' || e.t === 'choque') particula(e.x, e.y, 18, col(e.e), 7, 140, .3, 3);
@@ -579,14 +615,18 @@ function efectos(evs, v) {
 const P = (x, y, z = 0) => [x, y * K - z];   // del piso (x, y, altura) a la pantalla
 function dibujar() {
   const v = vista(), t = performance.now() / 1000;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#183a17'; ctx.fillRect(0, 0, cv.width, cv.height);
-  if (!v) return;
+  const PIX = Math.min(innerWidth, innerHeight) / ALTO_PIX, bw = Math.ceil(innerWidth / PIX), bh = Math.ceil(innerHeight / PIX);
+  if (bajo.width !== bw || bajo.height !== bh) { bajo.width = bw; bajo.height = bh; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#183a17'; ctx.fillRect(0, 0, bw, bh);
+  if (!v) { pasarAPantalla(PIX, bw, bh); return; }
   const yo = v.jug[pid];
   const z = Math.min(innerWidth, innerHeight) / 430 * (tactil ? 1 : 1.05);
   if (yo) { cam.x += (yo.x - cam.x) * .15; cam.y += (yo.y - cam.y) * .15; }
   cam.z = z; cam.temblor *= .88;
   const sx = (Math.random() - .5) * cam.temblor, sy = (Math.random() - .5) * cam.temblor;
-  ctx.setTransform(z * DPR, 0, 0, z * DPR, (innerWidth / 2 - cam.x * z + sx) * DPR, (innerHeight / 2 - cam.y * K * z + sy) * DPR);
+  const zb = z / PIX;
+  ctx.setTransform(zb, 0, 0, zb, Math.round(bw / 2 - cam.x * zb + sx / PIX), Math.round(bh / 2 - cam.y * K * zb + sy / PIX));
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(piso, 0, 0);
   for (const a of v.areas) {
     const E = ESPECIES[a.e], k = 1 - a.espera / a.total, [x, y] = P(a.x, a.y);
@@ -645,7 +685,12 @@ function dibujar() {
     ctx.globalAlpha = Math.min(1, x.vida * 2); ctx.font = `400 ${20 + Math.min(14, x.v * .08)}px 'Lilita One'`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText(x.v, sx2, sy2); ctx.fillStyle = x.color; ctx.fillText(x.v, sx2, sy2);
   }
   ctx.globalAlpha = 1;
+  pasarAPantalla(PIX, bw, bh);
   hud(v, yo);
+}
+function pasarAPantalla(PIX, bw, bh) {
+  pantalla.setTransform(1, 0, 0, 1, 0, 0); pantalla.imageSmoothingEnabled = false;
+  pantalla.drawImage(bajo, 0, 0, bw * PIX * DPR, bh * PIX * DPR);
 }
 function arbol(x, y, r, t, yo) {
   const [sx, sy] = P(x, y);
@@ -696,7 +741,7 @@ function dibujarJugador(p, t) {
   const dest = destellos[p.id] && performance.now() - destellos[p.id] < 700;
   ctx.save();
   if (dest) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 30; }
-  criatura(ctx, p, sx, sy, t, { mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.nivel >= S.NIVEL_DEF && p.def >= 100 ? E.color : null, brillo: !p.salvaje && p.nivel >= S.NIVEL_DEF });
+  criatura(ctx, p, sx, sy, t, { flash: Math.max(0, 1 - (performance.now() - (golpeados[p.id] || 0)) / 160), mov: u.mov, golpe: p.golpe > 0 ? Math.sin(Math.min(1, p.golpe / .25) * Math.PI) : 0, alpha: escondido ? .45 : 1, aura: !p.salvaje && p.nivel >= S.NIVEL_DEF && p.def >= 100 ? E.color : null, brillo: !p.salvaje && p.nivel >= S.NIVEL_DEF });
   ctx.restore();
   if (p.ef?.aturde > 0) { ctx.fillStyle = '#ffe14a'; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * r * .9, sy - r * 2.6 + Math.sin(a) * 4, 3.5, 0, 7); ctx.fill(); } }
   if (p.ef?.quema > 0 && Math.random() < .3) particula(p.x + (Math.random() - .5) * 20, p.y, 30, '#ff8a1f', 1, 30, .4, 4);
