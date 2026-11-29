@@ -1,19 +1,22 @@
 // Lógica de la pelea estilo "Unite": criaturas que suben de nivel, evolucionan y escogen ataques DURANTE la pelea.
 // El "anfitrión" de la sala corre esto; los demás solo dibujan lo que él manda. También lo usan las pruebas.
+// Estadio cerrado y rectangular: duelo 1 contra 1 de entrenadores (cada uno con un equipo de 3 criaturas)
 export const MAPA = {
-  w: 2000, h: 1300,
-  // árboles y piedras: no se pueden atravesar [x, y, radio, tipo]
-  solidos: [[330, 330, 46, 'arbol'], [1670, 330, 46, 'arbol'], [330, 970, 46, 'arbol'], [1670, 970, 46, 'arbol'], [1000, 650, 70, 'piedra'],
-    [700, 250, 40, 'arbol'], [1300, 1050, 40, 'arbol'], [1300, 250, 40, 'arbol'], [700, 1050, 40, 'arbol'], [560, 650, 34, 'piedra'], [1440, 650, 34, 'piedra'],
-    [140, 650, 44, 'arbol'], [1860, 650, 44, 'arbol'], [1000, 120, 36, 'piedra'], [1000, 1180, 36, 'piedra']],
-  // pasto alto: te escondes adentro [x, y, radio]
-  pasto: [[520, 430, 95], [1480, 870, 95], [1480, 430, 95], [520, 870, 95], [1000, 330, 80], [1000, 970, 80], [240, 230, 70], [1760, 1070, 70]],
-  salidas: [[160, 160], [1840, 1140], [1840, 160], [160, 1140], [1000, 50], [1000, 1250], [620, 120], [1380, 1180]],
-  // criaturas salvajes: dan experiencia [x, y, tipo]
-  // cajas de madera: se rompen a golpes y sueltan una baya que cura
-  cajas: [[800, 650], [1200, 650], [1000, 470], [1130, 830], [430, 650], [1570, 650], [650, 950], [1350, 350]],
-  salvajes: [[780, 470, 'chico'], [1220, 830, 'chico'], [1220, 470, 'chico'], [780, 830, 'chico'], [260, 1040, 'chico'], [1740, 260, 'chico'], [1000, 820, 'grande']],
+  w: 1400, h: 860,
+  solidos: [],                      // cambia según el piso del estadio (ver PISOS)
+  pasto: [], cajas: [], salvajes: [],
+  salidas: [[230, 430], [1170, 430]],   // dónde cae la esfera de cada entrenador
 };
+// pisos del estadio (cada pelea sale uno al azar) y sus obstáculos [x, y, radio, tipo]
+export const PISOS = {
+  pasto: { nombre: 'Cancha de pasto', solidos: [] },
+  piedra: { nombre: 'Templo de piedra', solidos: [[700, 215, 34, 'cristal'], [700, 645, 34, 'cristal']] },
+  tierra: { nombre: 'Cañón de tierra', solidos: [[480, 250, 46, 'piedra'], [920, 610, 46, 'piedra']] },
+  lava: { nombre: 'Volcán', solidos: [[560, 640, 40, 'piedra'], [840, 220, 40, 'piedra']] },
+};
+export const usarPiso = n => { MAPA.solidos = (PISOS[n] || PISOS.pasto).solidos; };
+export const EQUIPO = 3;          // criaturas por entrenador
+export const STAMINA = { max: 100, dash: 30, recupera: 30, espera: .6, largo: 190 };
 const RADIO = 24, VEL = 205, CAJA_VIDA = 90, CAJA_R = 22;
 const nuevasCajas = () => MAPA.cajas.map(([x, y]) => ({ x, y, vida: CAJA_VIDA, listo: 0 }));
 export const DURACION = 180, KOS_GANAR = 10, NIVEL_MAX = 9;
@@ -112,10 +115,11 @@ function stats(p) {
   p.nivel = et + 1;   // para mostrar "forma 1 / forma 2"
 }
 export function nuevoMundo(sala) {
-  const w = { sala, t: 0, fase: 'lobby', fin: 0, cuenta: 0, sig: 1, jug: {}, proy: [], areas: [], haces: [], bayas: [], cajas: nuevasCajas(), ev: [], ganador: null, ronda: 0 };
+  const w = { sala, t: 0, fase: 'lobby', fin: 0, cuenta: 0, sig: 1, jug: {}, proy: [], areas: [], haces: [], bayas: [], cajas: [], piso: 'pasto', ev: [], ganador: null, ronda: 0 };
+  usarPiso(w.piso);
   ponerSalvajes(w); return w;
 }
-const efVacio = () => ({ lento: 0, lentoF: 0, cong: 0, aturde: 0, invis: 0, invisVel: 0, escudo: 0, escudoT: 0, refleja: 0, quema: 0, quemaD: 0, quemaDe: null, inv: 0, dash: 0, dashX: 0, dashY: 0, dashK: null, golpeados: [], pasto: 0, canaliza: 0, bajo: 0, bajoK: null, dashCorto: false, salto: 0, saltoT: 0, saltoK: null, sx0: 0, sy0: 0, sx1: 0, sy1: 0 });
+const efVacio = () => ({ lento: 0, lentoF: 0, cong: 0, aturde: 0, invis: 0, invisVel: 0, escudo: 0, escudoT: 0, refleja: 0, quema: 0, quemaD: 0, quemaDe: null, inv: 0, dash: 0, dashX: 0, dashY: 0, dashK: null, esquiva: false, golpeados: [], pasto: 0, canaliza: 0, bajo: 0, bajoK: null, dashCorto: false, salto: 0, saltoT: 0, saltoK: null, sx0: 0, sy0: 0, sx1: 0, sy1: 0 });
 function ponerSalvajes(w) {
   for (const id of Object.keys(w.jug)) if (w.jug[id].salvaje) delete w.jug[id];
   MAPA.salvajes.forEach(([x, y, tipo], i) => {
@@ -126,25 +130,39 @@ function ponerSalvajes(w) {
 export function agregarJugador(w, id, datos) {
   const ya = w.jug[id];
   const p = ya || { id, kos: 0, muertes: 0, dano: 0, defVeces: 0, nivel: 1, xp: 0 };
-  Object.assign(p, { nombre: String(datos.nombre || 'Jugador').slice(0, 16), especie: ESPECIES[datos.especie] ? datos.especie : 'fuego', mej: datos.mej || {}, bot: !!datos.bot, nivelBot: datos.nivelBot || 2 });
+  const equipo = (Array.isArray(datos.equipo) && datos.equipo.length ? datos.equipo : [datos.especie]).filter(e => ESPECIES[e]).slice(0, EQUIPO);
+  if (!equipo.length) equipo.push('fuego');
+  Object.assign(p, { nombre: String(datos.nombre || 'Jugador').slice(0, 16), equipo, lado: datos.lado ?? p.lado ?? 0, mejs: datos.mejs || {}, mej: datos.mej || {}, bot: !!datos.bot, nivelBot: datos.nivelBot || 2 });
+  if (!ya || w.fase === 'lobby') { p.idx = 0; p.vivos = equipo.length; }
+  p.especie = equipo[Math.min(p.idx || 0, equipo.length - 1)];
+  if (p.mejs[p.especie]) p.mej = p.mejs[p.especie];
   if (!ya) { reiniciar(p); renacer(w, p); p.muerto = 0; }
   stats(p);
   w.jug[id] = p; return p;
 }
 export const quitarJugador = (w, id) => { delete w.jug[id]; };
-function reiniciar(p) { Object.assign(p, { etapa: 0, evo: 0, def: 0, kos: 0, muertes: 0, dano: 0, defVeces: 0 }); stats(p); }
+function reiniciar(p) {
+  Object.assign(p, { etapa: 0, evo: 0, def: 0, kos: 0, muertes: 0, dano: 0, defVeces: 0, sta: STAMINA.max, staT: 0, idx: 0, vivos: (p.equipo || [p.especie]).length, siguiente: false });
+  if (p.equipo) p.especie = p.equipo[0];
+  stats(p);
+}
+// sale la siguiente criatura del equipo (la anterior cayó)
+function siguienteCriatura(p) {
+  p.idx++; p.especie = p.equipo[p.idx]; if (p.mejs?.[p.especie]) p.mej = p.mejs[p.especie];
+  Object.assign(p, { etapa: 0, evo: 0, def: 0, sta: STAMINA.max, siguiente: false }); stats(p);
+}
 const jugadores = w => Object.values(w.jug).filter(p => !p.salvaje);
 function renacer(w, p) {
-  const otros = jugadores(w).filter(o => o !== p && !o.muerto);
-  let mejor = MAPA.salidas[0], md = -1;
-  for (const s of MAPA.salidas) { const d = otros.length ? Math.min(...otros.map(o => dist(s[0], s[1], o.x, o.y))) : Math.random() * 1000; if (d > md) { md = d; mejor = s; } }
+  const [x, y] = MAPA.salidas[p.lado || 0];
   stats(p);
-  Object.assign(p, { x: mejor[0], y: mejor[1], dir: Math.atan2(650 - mejor[1], 1000 - mejor[0]), vida: p.max, cd: { b: 0, s1: 0, s2: 0 }, ef: { ...efVacio(), inv: 1.5 }, golpe: 0 });
+  Object.assign(p, { x, y, dir: p.lado ? Math.PI : 0, vida: p.max, cd: { b: 0, s1: 0, s2: 0 }, ef: { ...efVacio(), inv: 1.2 }, golpe: 0, z: 0 });
 }
 export function empezar(w) {
-  w.fase = 'cuenta'; w.cuenta = 3; w.fin = DURACION; w.proy = []; w.areas = []; w.haces = []; w.bayas = []; w.cajas = nuevasCajas(); w.ganador = null; w.ronda++;
+  w.fase = 'cuenta'; w.cuenta = 3.5; w.fin = DURACION; w.proy = []; w.areas = []; w.haces = []; w.bayas = []; w.cajas = []; w.ganador = null; w.ronda++;
+  const pisos = Object.keys(PISOS); w.piso = pisos[Math.floor(Math.random() * pisos.length)]; usarPiso(w.piso);
   ponerSalvajes(w);
   for (const p of jugadores(w)) { reiniciar(p); p.muerto = 0; renacer(w, p); }
+  for (const p of jugadores(w)) w.ev.push({ t: 'lanza', id: p.id, lado: p.lado, intro: 1 });
 }
 
 // ---------- barras: evolución y especial ----------
@@ -196,17 +214,24 @@ function morir(w, a, de) {
     w.ev.push({ t: 'koSalvaje', a: a.id, de: de?.id, tipo: a.tipo });
     return;
   }
-  a.muerto = 2.5 + (a.etapa ? 1.5 : 0); a.muertes++;
-  if (!a.etapa) a.evo = (a.evo || 0) * (1 - EVO.pierde);   // al caer pierdes parte de la evolución (la forma grande no se pierde)
+  a.muertes++; a.vivos = Math.max(0, (a.vivos || 1) - 1);
   if (de && de !== a && !de.salvaje) { de.kos++; darEvo(w, de, EVO.ko); }
+  if (a.vivos > 0) { a.muerto = 2.4; a.siguiente = true; }        // el entrenador lanza la siguiente esfera
+  else { a.muerto = 999; w.ev.push({ t: 'ko', a: a.id, de: de?.salvaje ? null : de?.id }); if (w.fase === 'pelea') terminar(w); return; }
   // los que ayudaron también ganan
   for (const o of jugadores(w)) if (o !== a && o !== de && !o.muerto && dist(o.x, o.y, a.x, a.y) < 450) darEvo(w, o, EVO.ayuda);
   w.ev.push({ t: 'ko', a: a.id, de: de?.salvaje ? null : de?.id });
-  if (w.fase === 'pelea' && de && !de.salvaje && de.kos >= KOS_GANAR) terminar(w);
+}
+// un entrenador se va de la sala en plena pelea: pierde
+export function rendirse(w, id) {
+  const p = w.jug[id]; if (!p) return;
+  p.vivos = 0; p.muerto = 999;
+  if (w.fase === 'pelea' || w.fase === 'cuenta') terminar(w);
 }
 function terminar(w) {
   w.fase = 'fin'; w.cuenta = 9;
-  const tabla = jugadores(w).sort((a, b) => b.kos - a.kos || a.muertes - b.muertes || b.dano - a.dano);
+  // gana el que tenga más criaturas en pie (y si empatan, el que tenga más vida)
+  const tabla = jugadores(w).sort((a, b) => (b.vivos || 0) - (a.vivos || 0) || (b.muerto ? 0 : b.vida / b.max) - (a.muerto ? 0 : a.vida / a.max) || b.dano - a.dano);
   w.ganador = tabla[0]?.id || null;
   w.ev.push({ t: 'fin', ganador: w.ganador });
 }
@@ -240,6 +265,16 @@ function usar(w, p, acc) {
   }
   if (p.muerto || p.ef.aturde > 0 || p.ef.bajo > 0 || p.ef.salto > 0 || w.fase !== 'pelea') return;
   const k = acc.k;
+  if (k === 'dash') {   // esquivar: un impulso rápido que gasta stamina
+    if ((p.sta ?? 0) < STAMINA.dash || p.ef.dash > 0) return;
+    p.sta -= STAMINA.dash; p.staT = w.t;
+    let dx = +acc.ax || 0, dy = +acc.ay || 0, m = Math.hypot(dx, dy);
+    if (m < .2) { dx = Math.cos(p.dir); dy = Math.sin(p.dir); m = 1; }
+    const dur = .16; p.ef.dash = dur; p.ef.dashX = dx / m * STAMINA.largo / dur; p.ef.dashY = dy / m * STAMINA.largo / dur;
+    p.ef.golpeados = []; p.ef.esquiva = true; p.ef.dashCorto = false; p.ef.inv = Math.max(p.ef.inv, .2); p.ef.canaliza = 0;
+    w.ev.push({ t: 'esquiva', id: p.id, x: p.x, y: p.y });
+    return;
+  }
   if (k === 'def') {
     if (p.def < 100) return;
     p.def = 0; p.defVeces++; p.golpe = .4;
@@ -277,7 +312,7 @@ function lanzar(w, p, s, acc, k) {
     for (const o of objs) { w.ev.push({ t: 'linea', x1: ox, y1: oy, x2: o.x, y2: o.y, e: p.especie, gordo: k === 'def' ? 1 : 0 }); danar(w, p, o, s.dano, { aturde: s.aturde }); ox = o.x; oy = o.y; }
   } else if (s.t === 'dash') {
     const dur = s.dura || .2;
-    p.ef.dash = dur; p.ef.dashX = a.dx * s.largo / dur; p.ef.dashY = a.dy * s.largo / dur; p.ef.golpeados = []; p.ef.dashK = k; p.ef.dashCorto = !!s.corto;
+    p.ef.dash = dur; p.ef.dashX = a.dx * s.largo / dur; p.ef.dashY = a.dy * s.largo / dur; p.ef.golpeados = []; p.ef.dashK = k; p.ef.dashCorto = !!s.corto; p.ef.esquiva = false;
     if (!s.corto) p.ef.inv = Math.max(p.ef.inv, dur);
   } else if (s.t === 'salto') {
     // salto de verdad: vuela por encima de todo y al caer golpea a los de alrededor
@@ -331,8 +366,8 @@ const enPasto = p => { const i = MAPA.pasto.findIndex(([x, y, r]) => dist(p.x, p
 // entradas: { id: { mx, my, acc: [ {k, ax, ay, auto} | {k:'elegir', slot, op} ] } }
 export function paso(w, dt, entradas = {}) {
   w.t += dt;
-  w.haces ||= []; w.bayas ||= []; w.cajas ||= nuevasCajas();
-  usarCajas(w.cajas);
+  w.haces ||= []; w.bayas ||= []; w.cajas ||= [];
+  usarCajas(w.cajas); usarPiso(w.piso);
   if (w.fase === 'cuenta') { w.cuenta -= dt; if (w.cuenta <= 0) { w.fase = 'pelea'; w.ev.push({ t: 'ya' }); } }
   if (w.fase === 'fin') { w.cuenta -= dt; if (w.cuenta <= 0) w.fase = 'lobby'; }
   if (w.fase === 'pelea') { w.fin -= dt; if (w.fin <= 0) { w.fin = 0; terminar(w); } }
@@ -341,7 +376,7 @@ export function paso(w, dt, entradas = {}) {
     const ent = entradas[p.id] || {};
     if (!p.salvaje) for (const a of (ent.acc || []).filter(a => a.k === 'elegir')) usar(w, p, a);
     if (p.muerto) {
-      if (peleando) { p.muerto -= dt; if (p.muerto <= 0) { p.muerto = 0; if (p.salvaje) { p.vida = p.max; p.x = p.casa[0]; p.y = p.casa[1]; } else { renacer(w, p); w.ev.push({ t: 'vuelve', id: p.id }); } } }
+      if (peleando) { p.muerto -= dt; if (p.muerto <= 0) { p.muerto = 0; if (p.salvaje) { p.vida = p.max; p.x = p.casa[0]; p.y = p.casa[1]; } else { if (p.siguiente) siguienteCriatura(p); renacer(w, p); w.ev.push({ t: 'lanza', id: p.id, lado: p.lado }); } } }
       continue;
     }
     const ef = p.ef;
@@ -361,6 +396,7 @@ export function paso(w, dt, entradas = {}) {
     ef.pasto = enPasto(p);
     if (w.fase === 'lobby' || w.fase === 'fin') p.vida = p.max;
     if (p.salvaje) { if (peleando) pensarSalvaje(w, p, dt); continue; }
+    if (w.t - (p.staT || 0) > STAMINA.espera) p.sta = Math.min(STAMINA.max, (p.sta ?? STAMINA.max) + STAMINA.recupera * dt);
     if (peleando) {
       darEvo(w, p, dt * EVO.solo);           // las barras suben un poquito solas
       darEspecial(w, p, dt * ESPECIAL.solo);
@@ -381,9 +417,11 @@ export function paso(w, dt, entradas = {}) {
       const s = ataque(p, ef.dashK || 's1') || {};
       // ¿se estrelló contra una piedra o un árbol? rebota y queda aturdido un momentico
       const avanzo = ((p.x - x0) * qx + (p.y - y0) * qy) / (Math.hypot(qx, qy) ** 2 || 1);
-      if (avanzo < .4 && !ef.dashCorto) { ef.dash = 0; ef.aturde = Math.max(ef.aturde, .35); p.x -= qx * 2; p.y -= qy * 2; empujar(p); w.ev.push({ t: 'choca', x: p.x + qx * 3, y: p.y + qy * 3, id: p.id }); }
-      for (const c of cajasVivas(w)) if (dist(p.x, p.y, c.x, c.y) < p.r + CAJA_R + 6 && !ef.golpeados.includes('c' + c.x + c.y)) { ef.golpeados.push('c' + c.x + c.y); golpearCaja(w, c, s.dano || 30); if (ef.dashCorto) ef.dash = 0; }
-      for (const o of enemigos(w, p)) if (!ef.golpeados.includes(o.id) && dist(p.x, p.y, o.x, o.y) < p.r + o.r + (ef.dashCorto ? 14 : 8)) {
+      if (ef.dash <= 0) ef.esquiva = false;
+      if (ef.esquiva) { /* esquivando: no golpea ni se estrella */ }
+      else if (avanzo < .4 && !ef.dashCorto) { ef.dash = 0; ef.aturde = Math.max(ef.aturde, .35); p.x -= qx * 2; p.y -= qy * 2; empujar(p); w.ev.push({ t: 'choca', x: p.x + qx * 3, y: p.y + qy * 3, id: p.id }); }
+      if (!ef.esquiva) for (const c of cajasVivas(w)) if (dist(p.x, p.y, c.x, c.y) < p.r + CAJA_R + 6 && !ef.golpeados.includes('c' + c.x + c.y)) { ef.golpeados.push('c' + c.x + c.y); golpearCaja(w, c, s.dano || 30); if (ef.dashCorto) ef.dash = 0; }
+      if (!ef.esquiva) for (const o of enemigos(w, p)) if (!ef.golpeados.includes(o.id) && dist(p.x, p.y, o.x, o.y) < p.r + o.r + (ef.dashCorto ? 14 : 8)) {
         ef.golpeados.push(o.id);
         danar(w, p, o, s.dano || 40, { quema: s.quema, aturde: s.aturde, empuje: [p.x - ef.dashX * .01, p.y - ef.dashY * .01, ef.dashCorto ? 40 : 60] });
         w.ev.push({ t: 'golpe', x: (p.x + o.x) / 2, y: (p.y + o.y) / 2, e: p.especie, k: ef.dashK, a: Math.round(Math.atan2(ef.dashY, ef.dashX) * 100) / 100, id: o.id });
@@ -521,7 +559,7 @@ export function pensarBot(w, p) {
       const lado = obj.salvaje ? 0 : .8;
       mx = dx * f - dy * m.lado * lado; my = dy * f + dx * m.lado * lado;
     }
-    for (const b of w.proy) if (b.de !== p.id) { const bd = dist(b.x, b.y, p.x, p.y); if (bd < 220 && ((p.x - b.x) * b.vx + (p.y - b.y) * b.vy) > 0) { const n = Math.hypot(b.vx, b.vy) || 1; mx += -b.vy / n * m.lado * 1.1; my += b.vx / n * m.lado * 1.1; } }
+    for (const b of w.proy) if (b.de !== p.id) { const bd = dist(b.x, b.y, p.x, p.y); if (bd < 220 && ((p.x - b.x) * b.vx + (p.y - b.y) * b.vy) > 0) { const n = Math.hypot(b.vx, b.vy) || 1; mx += -b.vy / n * m.lado * 1.1; my += b.vx / n * m.lado * 1.1; if (bd < 140 && (p.sta ?? 0) >= 60 && Math.random() < .12) acc.push({ k: 'dash', ax: -b.vy / n * m.lado, ay: b.vx / n * m.lado }); } }
     const ang = Math.atan2(dy, dx) + m.error * (Math.random() * 2 - 1), tiro = { ax: Math.cos(ang), ay: Math.sin(ang) };
     if (d < ((B => B.largo ? B.largo + p.r + obj.r : B.vel * B.dura + obj.r + 20)(ataque(p, 'b'))) && p.cd.b <= 0 && Math.random() < .5) acc.push({ k: 'b', ...tiro });
     for (const k of ['s1', 's2']) {
@@ -543,10 +581,11 @@ export function pensarBot(w, p) {
 const r1 = v => Math.round(v * 10) / 10;
 const EF0 = efVacio();
 // solo lo necesario y redondeado: así cada foto pesa poquito y llega más rápido
-const FIJOS = ['nombre', 'especie', 'bot', 'nivelBot', 'mej', 'fuerza'];
+const FIJOS = ['nombre', 'bot', 'nivelBot', 'mej', 'fuerza', 'equipo', 'lado'];
 export function foto(w, completa = true) {
   return {
-    sala: w.sala, t: r1(w.t), fase: w.fase, fin: r1(w.fin), cuenta: r1(w.cuenta), sig: w.sig, ganador: w.ganador, ronda: w.ronda,
+    sala: w.sala, piso: w.piso, t: r1(w.t), fase: w.fase,
+    cola: completa ? w.cola : undefined, nombres: completa ? Object.fromEntries((w.cola || []).map(id => [id, w.datos?.[id]?.nombre || '?'])) : undefined, fin: r1(w.fin), cuenta: r1(w.cuenta), sig: w.sig, ganador: w.ganador, ronda: w.ronda,
     jug: Object.fromEntries(Object.values(w.jug).map(p => {
       const ef = {};
       for (const [k, v] of Object.entries(p.ef)) if (v && k !== 'golpeados' && (p.ef.dash > 0 || !['dashX', 'dashY', 'dash', 'dashK'].includes(k))) ef[k] = typeof v === 'number' ? r1(v) : v;
@@ -554,7 +593,7 @@ export function foto(w, completa = true) {
       if (p.z > 0) q.z = r1(p.z);
       if (p.ultimo) { q.ultimo = p.ultimo; q.ultimoT = r1(p.ultimoT); }
       if (p.salvaje) { delete q.max; delete q.r; delete q.cd; if (!q.golpe) delete q.golpe; if (!Object.keys(ef).length) delete q.ef; if (!q.muerto) delete q.muerto; q.salvaje = 1; }   // lo fijo se rearma con completar()
-      else Object.assign(q, { nombre: p.nombre, especie: p.especie, nivel: p.nivel, etapa: p.etapa || 0, evo: Math.round(p.evo || 0), def: Math.round(p.def), kos: p.kos, muertes: p.muertes, dano: Math.round(p.dano), defVeces: p.defVeces, fuerza: Math.round(p.fuerza * 1000) / 1000 });
+      else Object.assign(q, { nombre: p.nombre, especie: p.especie, nivel: p.nivel, etapa: p.etapa || 0, evo: Math.round(p.evo || 0), def: Math.round(p.def), sta: Math.round(p.sta ?? 100), idx: p.idx || 0, vivos: p.vivos ?? 1, equipo: p.equipo, lado: p.lado || 0, kos: p.kos, muertes: p.muertes, dano: Math.round(p.dano), defVeces: p.defVeces, fuerza: Math.round(p.fuerza * 1000) / 1000 });
       if (p.bot) { q.bot = true; q.nivelBot = p.nivelBot; } if (p.mej && Object.values(p.mej).some(Boolean)) q.mej = p.mej;
       if (!completa && !p.salvaje) for (const k of FIJOS) delete q[k];   // lo que casi no cambia va solo en algunas fotos
       return [p.id, q];
@@ -567,9 +606,10 @@ export function foto(w, completa = true) {
 }
 // las criaturas salvajes viajan sin lo que nunca cambia (casa, vida máxima, tamaño): aquí se rearma
 const fijosVistos = {};
-let cajasVistas = [];
+let cajasVistas = [], colaVista = { cola: [], nombres: {} };
 export function completar(f) {
   if (f.cajas) cajasVistas = f.cajas; else f.cajas = cajasVistas;   // las cajas solo viajan cuando cambian
+  if (f.cola) colaVista = { cola: f.cola, nombres: f.nombres }; else Object.assign(f, colaVista);
   for (const p of Object.values(f.jug)) if (!p.salvaje) {
     if (p.especie) fijosVistos[p.id] = Object.fromEntries(FIJOS.map(k => [k, p[k]]));
     else if (fijosVistos[p.id]) for (const k of FIJOS) if (fijosVistos[p.id][k] !== undefined) p[k] = fijosVistos[p.id][k];
