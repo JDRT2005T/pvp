@@ -178,6 +178,7 @@ function danar(w, de, a, base, opc = {}) {
   }
   if (opc.quema) { a.ef.quema = opc.quema[0]; a.ef.quemaD = opc.quema[1]; a.ef.quemaDe = de?.id; }
   if (opc.lento) { a.ef.lento = opc.lento[0]; a.ef.lentoF = opc.lento[1]; }
+  if (opc.empuje && !(a.salvaje && a.tipo === 'grande')) { const [ex, ey, f] = opc.empuje, d = dist(a.x, a.y, ex, ey) || 1; a.x += (a.x - ex) / d * f; a.y += (a.y - ey) / d * f; empujar(a); }
   if (opc.aturde) a.ef.aturde = Math.max(a.ef.aturde, opc.aturde * (a.salvaje ? .5 : 1));
   if (a.ef.invis > 0) a.ef.invis = 0;
   if (!opc.silencio) w.ev.push({ t: 'dmg', id: a.id, v: d, de: de?.id, e: de?.especie });
@@ -338,7 +339,7 @@ export function paso(w, dt, entradas = {}) {
       ef.bajo -= dt;
       if (ef.bajo <= 0) {
         ef.bajo = 0; const s = ataque(p, ef.bajoK || 's2') || {};
-        for (const o of enemigos(w, p)) if (dist(p.x, p.y, o.x, o.y) < (s.r || 120) + o.r * .5) danar(w, p, o, s.dano || 60, { aturde: s.aturde });
+        for (const o of enemigos(w, p)) if (dist(p.x, p.y, o.x, o.y) < (s.r || 120) + o.r * .5) danar(w, p, o, s.dano || 60, { aturde: s.aturde, empuje: [p.x, p.y, 70] });
         for (const c of cajasVivas(w)) if (dist(p.x, p.y, c.x, c.y) < (s.r || 120) + CAJA_R) golpearCaja(w, c, s.dano || 60);
         w.ev.push({ t: 'boom', x: p.x, y: p.y, r: s.r || 120, e: p.especie, crater: 1 }); w.ev.push({ t: 'sale', id: p.id });
       }
@@ -356,7 +357,7 @@ export function paso(w, dt, entradas = {}) {
     if (ef.dash > 0) {
       ef.dash -= dt; p.x += ef.dashX * dt; p.y += ef.dashY * dt; empujar(p);
       const s = ataque(p, ef.dashK || 's1') || {};
-      for (const o of enemigos(w, p)) if (!ef.golpeados.includes(o.id) && dist(p.x, p.y, o.x, o.y) < p.r + o.r + 8) { ef.golpeados.push(o.id); danar(w, p, o, s.dano || 40, { quema: s.quema, aturde: s.aturde }); }
+      for (const o of enemigos(w, p)) if (!ef.golpeados.includes(o.id) && dist(p.x, p.y, o.x, o.y) < p.r + o.r + 8) { ef.golpeados.push(o.id); danar(w, p, o, s.dano || 40, { quema: s.quema, aturde: s.aturde, empuje: [p.x - ef.dashX * .01, p.y - ef.dashY * .01, 55] }); }
     } else {
       const mx = lim(+ent.mx || 0, -1, 1), my = lim(+ent.my || 0, -1, 1);
       mover(p, mx, my, dt);
@@ -381,7 +382,7 @@ export function paso(w, dt, entradas = {}) {
       danar(w, de, o, s.dano, { quema: s.quema, lento: s.lento, aturde: s.aturde });
       if (s.empuja) { const d = Math.hypot(b.vx, b.vy) || 1; o.x += b.vx / d * s.empuja; o.y += b.vy / d * s.empuja; empujar(o); }
       if (b.gancho && de && !de.muerto) { const d = dist(o.x, o.y, de.x, de.y) || 1; o.x = de.x + (o.x - de.x) / d * (de.r + o.r + 14); o.y = de.y + (o.y - de.y) / d * (de.r + o.r + 14); empujar(o); o.ef.aturde = Math.max(o.ef.aturde, .35); w.ev.push({ t: 'jalon', id: o.id, de: de.id }); }
-      w.ev.push({ t: 'golpe', x: b.x, y: b.y, e: b.e });
+      w.ev.push({ t: 'golpe', x: b.x, y: b.y, e: b.e, k: b.k, a: Math.round(Math.atan2(b.vy, b.vx) * 100) / 100, id: o.id });
       b.golpeados.push(o.id); b.dura = 0; break;
     }
   }
@@ -393,9 +394,9 @@ export function paso(w, dt, entradas = {}) {
     a.espera -= dt;
     if (a.espera <= 0) {
       const s = (de && ataque(de, a.k)) || {};
-      for (const o of Object.values(w.jug)) if (o.id !== a.de && !o.muerto && dist(a.x, a.y, o.x, o.y) < a.r + o.r * .6) danar(w, de, o, s.dano || 50, { quema: s.quema, aturde: s.aturde, lento: s.lento });
+      for (const o of Object.values(w.jug)) if (o.id !== a.de && !o.muerto && dist(a.x, a.y, o.x, o.y) < a.r + o.r * .6) danar(w, de, o, s.dano || 50, { quema: s.quema, aturde: s.aturde, lento: s.lento, empuje: [a.x, a.y, a.k === 'def' ? 90 : 45] });
       for (const c of cajasVivas(w)) if (dist(a.x, a.y, c.x, c.y) < a.r + CAJA_R) golpearCaja(w, c, s.dano || 50);
-      w.ev.push({ t: 'boom', x: a.x, y: a.y, r: a.r, e: a.e, def: a.k === 'def' ? 1 : 0 });
+      w.ev.push({ t: 'boom', x: a.x, y: a.y, r: a.r, e: a.e, k: a.k, def: a.k === 'def' ? 1 : 0 });
     }
   }
   w.areas = w.areas.filter(a => a.espera > 0);
