@@ -1086,6 +1086,7 @@ function dibujarJugador(p, t) {
 // ---------- HUD ----------
 let hudCada = 0;
 function hud(v, yo) {
+  if (v.fase === 'fin' && rondaPagada !== v.ronda && !finPendiente) { finPendiente = true; setTimeout(() => { finPendiente = false; mostrarFinal(); }, 900); }   // por si se perdió el aviso del final
   if (++hudCada % 4) return;
   const tabla = Object.values(v.jug).filter(p => !p.salvaje).sort((a, b) => b.kos - a.kos || a.muertes - b.muertes);
   if (v.fase === 'pelea') { const s = Math.ceil(v.fin); $('reloj').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('reloj').style.color = s <= 10 ? '#ff6b5d' : '#fff'; }
