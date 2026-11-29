@@ -742,7 +742,7 @@ function hud(v, yo) {
         el.classList.toggle('listo', listo); el.classList.toggle('bloq', bloq); el.style.borderColor = listo ? E.color : '#ffffff66'; el.style.background = listo ? E.color + '66' : '';
       } else {
         const sAt = S.ataque(yo, B.k), bloq = !sAt;
-        const nom = sAt ? (B.k === 'b' ? 'ATACAR' : sAt.nombre.split(' ')[0].toUpperCase()) + (sAt.mas ? '+' : '') : '🔒';
+        const nom = sAt ? (B.k === 'b' ? 'ATACAR' : sAt.nombre.split(' ')[0].toUpperCase()) + (sAt.mejorado ? '+' : '') : '🔒';
         t.textContent = nom; t.style.fontSize = (nom.length > 9 ? 11 : nom.length > 7 ? 12 : 14) + 'px';
         s.textContent = bloq ? (yo.nivel >= S.ELECCION[B.k] ? 'escoge' : `Nv ${S.ELECCION[B.k]}`) : yo.cd[B.k] > .05 && B.k !== 'b' ? yo.cd[B.k].toFixed(1) : '';
         cd.style.setProperty('--p', bloq ? '100%' : Math.min(100, yo.cd[B.k] / (sAt.cd || 1) * 100) + '%');

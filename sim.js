@@ -102,7 +102,7 @@ export function ataque(p, k) {
   if (k === 'def') return E.def;
   const op = p.elige?.[k]; if (!op) return null;
   const s = E[k][op];
-  return p.nivel >= MEJORA_ATAQUE[k] ? { ...s, ...s.mas, mas: true } : s;
+  return p.nivel >= MEJORA_ATAQUE[k] ? { ...s, ...s.mas, mejorado: true } : s;
 }
 function stats(p) {
   const E = ESPECIES[p.especie], m = p.mej || {}, et = etapa(p);
@@ -238,7 +238,7 @@ function lanzar(w, p, s, acc, k) {
   const a = apuntar(w, p, acc, s.alcance || (s.vel ? s.vel * s.dura : s.largo || s.r));
   p.dir = Math.atan2(a.dy, a.dx);
   if (s.t !== 'invis' && p.ef.invis > 0) p.ef.invis = 0;
-  const base = { de: p.id, e: p.especie, k, s: s.mas ? 1 : 0 };
+  const base = { de: p.id, e: p.especie, k, s: s.mejorado ? 1 : 0 };
   if (s.t === 'proyectil' || s.t === 'gancho') {
     w.proy.push({ id: w.sig++, ...base, x: p.x + a.dx * p.r, y: p.y + a.dy * p.r, vx: a.dx * s.vel, vy: a.dy * s.vel, r: s.r, dura: s.dura, gancho: s.t === 'gancho', golpeados: [] });
   } else if (s.t === 'area') {
