@@ -19,10 +19,10 @@ export const EQUIPO = 3;          // criaturas por entrenador
 export const STAMINA = { max: 100, dash: 30, recupera: 30, espera: .6, largo: 190 };
 const RADIO = 24, VEL = 205, CAJA_VIDA = 90, CAJA_R = 22;
 const nuevasCajas = () => MAPA.cajas.map(([x, y]) => ({ x, y, vida: CAJA_VIDA, listo: 0 }));
-export const DURACION = 180, KOS_GANAR = 10, NIVEL_MAX = 9;
+export const DURACION = 300, KOS_GANAR = 10, NIVEL_MAX = 9;
 // 3 barras: vida, especial (llena = ataque especial) y evolución (llena = evoluciona a la forma grande)
-export const ESPECIAL = { pega: .06, recibe: .03, solo: .45 };        // cuánto sube la barra especial
-export const EVO = { pega: .025, pegaSalvaje: .02, ko: 22, salvajeChico: 12, salvajeGrande: 35, ayuda: 5, solo: .25, pierde: .3 };
+export const ESPECIAL = { pega: .045, recibe: .025, solo: .45 };        // cuánto sube la barra especial
+export const EVO = { pega: .045, pegaSalvaje: .02, ko: 30, salvajeChico: 12, salvajeGrande: 35, ayuda: 5, solo: .4, pierde: .3 };
 export const SALVAJES = {
   chico: { nombre: 'Cucarrón', vida: 260, dano: 8, xp: 45, vuelve: 25 },
   grande: { nombre: 'Rey Morrocoy', vida: 1100, dano: 18, xp: 160, vuelve: 45 },
@@ -36,13 +36,13 @@ export const SALVAJES = {
 export const ESPECIES = {
   fuego: {
     tipo: 'Fuego', nombres: ['Lagartín', 'Volcalagarto'], sprites: ['fuego1', 'fuego3'], color: '#ff6a2b', color2: '#ffd166', rango: 260,
-    vida: 310, vel: 1.03, rol: 'Ataca de lejos',
+    vida: 620, vel: 1.03, rol: 'Ataca de lejos',
     formas: [
-      { b: { nombre: 'Ascuas', t: 'proyectil', cd: .55, dano: 24, vel: 640, dura: .6, r: 11 },
-        s1: { nombre: 'Lanzallamas', t: 'haz', mantener: true, cd: 6.5, dano: 80, largo: 330, ancho: 22, dura: 1.4, quema: [2, 10] },
-        s2: { nombre: 'Garra ígnea', t: 'agarre', cd: 7, dano: 18, golpes: 3, lanza: 40, largo: 130, quema: [2, 10] },
+      { b: { nombre: 'Ascuas', t: 'proyectil', cd: .55, dano: 20, vel: 640, dura: .6, r: 11 },
+        s1: { nombre: 'Lanzallamas', t: 'haz', mantener: true, cd: 7, dano: 70, largo: 330, ancho: 22, dura: 1.4, quema: [2, 10] },
+        s2: { nombre: 'Garra ígnea', t: 'agarre', cd: 7.5, dano: 15, golpes: 3, lanza: 40, largo: 130, quema: [2, 10] },
         def: { nombre: 'BOMBA ÍGNEA', t: 'area', dano: 120, alcance: 380, r: 130, espera: .6, quema: [3, 12] } },
-      { b: { nombre: 'Magma', t: 'proyectil', cd: .55, dano: 34, vel: 620, dura: .65, r: 15, quema: [2, 10] },
+      { b: { nombre: 'Magma', t: 'proyectil', cd: .55, dano: 30, vel: 620, dura: .65, r: 15, quema: [2, 10] },
         s1: { nombre: 'Cono infernal', t: 'haz', mantener: true, cd: 6, dano: 130, largo: 430, ancho: 32, dura: 1.6, quema: [3, 12] },
         s2: { nombre: 'Salto volcánico', t: 'salto', cd: 6.5, dano: 90, alcance: 340, r: 125, dura: .65, quema: [3, 12] },
         def: { nombre: 'ERUPCIÓN', t: 'area', dano: 200, alcance: 480, r: 200, espera: .9, quema: [3, 18] } },
@@ -50,13 +50,13 @@ export const ESPECIES = {
   },
   agua: {
     tipo: 'Agua', nombres: ['Chigüi', 'Diluvión'], sprites: ['agua1', 'agua3'], color: '#3fa7ff', color2: '#bfe6ff', rango: 105,
-    vida: 420, vel: 1, defensa: .85, rol: 'Aguanta mucho',
+    vida: 860, vel: 1.02, defensa: .85, rol: 'Aguanta mucho',
     formas: [
-      { b: { nombre: 'Cabezazo', t: 'dash', corto: true, cd: .55, dano: 36, largo: 115, dura: .16 },
+      { b: { nombre: 'Cabezazo', t: 'dash', corto: true, cd: .55, dano: 40, largo: 115, dura: .16 },
         s1: { nombre: 'Chorro', t: 'haz', mantener: true, cd: 6.5, dano: 75, largo: 340, ancho: 22, dura: 1.4, lento: [.8, .2] },
         s2: { nombre: 'Abrazo de río', t: 'agarre', cd: 7, dano: 16, golpes: 3, lanza: 50, largo: 125, gira: true },
         def: { nombre: 'OLA', t: 'nova', dano: 110, r: 190, espera: .2, lento: [1.5, .4] } },
-      { b: { nombre: 'Golpe de marea', t: 'dash', corto: true, cd: .55, dano: 54, largo: 135, dura: .17 },
+      { b: { nombre: 'Golpe de marea', t: 'dash', corto: true, cd: .55, dano: 50, largo: 135, dura: .17 },
         s1: { nombre: 'Remolino', t: 'gancho', cd: 6, dano: 70, vel: 820, dura: .5, r: 16 },
         s2: { nombre: 'Hidrochorro', t: 'haz', mantener: true, cd: 6, dano: 125, largo: 440, ancho: 32, dura: 1.6, lento: [1, .25] },
         def: { nombre: 'DILUVIO', t: 'nova', dano: 160, r: 300, espera: .3, aturde: 1.4 } },
@@ -64,11 +64,11 @@ export const ESPECIES = {
   },
   planta: {
     tipo: 'Planta', nombres: ['Armadi', 'Ceibarmor'], sprites: ['planta1', 'planta3'], color: '#57c25a', color2: '#d8ffb8', rango: 95,
-    vida: 345, vel: 1.03, defensa: .95, rol: 'Pelea de cerca',
+    vida: 770, vel: 1.05, defensa: .95, rol: 'Pelea de cerca',
     formas: [
-      { b: { nombre: 'Arañazo', t: 'dash', corto: true, cd: .48, dano: 30, largo: 105, dura: .14 },
-        s1: { nombre: 'Látigo enredadera', t: 'gancho', cd: 6.5, dano: 45, vel: 760, dura: .5, r: 16, aturde: .9 },
-        s2: { nombre: 'Rodada', t: 'dash', cd: 6.5, dano: 50, largo: 300, aturde: .35 },
+      { b: { nombre: 'Arañazo', t: 'dash', corto: true, cd: .48, dano: 34, largo: 105, dura: .14 },
+        s1: { nombre: 'Látigo enredadera', t: 'gancho', cd: 6, dano: 55, vel: 760, dura: .5, r: 16, aturde: .9 },
+        s2: { nombre: 'Rodada', t: 'dash', cd: 6, dano: 62, largo: 300, aturde: .35 },
         def: { nombre: 'TRAMPA DE RAÍCES', t: 'area', dano: 110, alcance: 360, r: 150, espera: .5, aturde: 1.3 } },
       { b: { nombre: 'Golpe de tronco', t: 'dash', corto: true, cd: .5, dano: 48, largo: 115, dura: .15 },
         s1: { nombre: 'Excavar', t: 'excavar', cd: 7, dura: 1.1, dano: 100, r: 150, aturde: .8 },
@@ -78,11 +78,11 @@ export const ESPECIES = {
   },
   rayo: {
     tipo: 'Rayo', nombres: ['Tití', 'Tormentití'], sprites: ['rayo1', 'rayo3'], color: '#ffd21f', color2: '#fff6b0', rango: 240,
-    vida: 300, vel: 1.12, rol: 'Rápido y escurridizo',
+    vida: 690, vel: 1.15, rol: 'Rápido y escurridizo',
     formas: [
-      { b: { nombre: 'Chispa', t: 'proyectil', cd: .38, dano: 18, vel: 950, dura: .5, r: 12 },
+      { b: { nombre: 'Chispa', t: 'proyectil', cd: .36, dano: 20, vel: 950, dura: .5, r: 12 },
         s1: { nombre: 'Destello', t: 'blink', cd: 6, largo: 250 },
-        s2: { nombre: 'Puños trueno', t: 'rafaga', cd: 6.5, dano: 22, golpes: 3, largo: 120, dura: .12, aturde: .15 },
+        s2: { nombre: 'Puños trueno', t: 'rafaga', cd: 6, dano: 30, golpes: 3, largo: 120, dura: .12, aturde: .15 },
         def: { nombre: 'CHISPAZO', t: 'cadena', dano: 90, alcance: 420, max: 3, aturde: .5 } },
       { b: { nombre: 'Bola eléctrica', t: 'proyectil', cd: .4, dano: 30, vel: 900, dura: .55, r: 15 },
         s1: { nombre: 'Rayo cargado', t: 'haz', mantener: true, cd: 5.5, dano: 120, largo: 480, ancho: 24, dura: 1.3, aturde: .1 },
@@ -109,7 +109,7 @@ export function ataque(p, k) {
   return f ? f[k] || null : null;
 }
 function stats(p) {
-  const E = ESPECIES[p.especie], m = p.mej || {}, et = etapa(p);
+  const E = ESPECIES[p.especie], m = {}, et = etapa(p);   // sin mejoras: todos iguales, gana el que juegue mejor
   p.max = Math.round(E.vida * (et ? 1.6 : 1) * (1 + .05 * (m.v || 0)));
   p.fuerza = (et ? 1.35 : 1) * (1 + .04 * (m.d || 0));
   p.r = RADIO * (et ? 1.3 : 1);
