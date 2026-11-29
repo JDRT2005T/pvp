@@ -1531,7 +1531,7 @@ function mostrarFinal() {
   if (yo && cuenta) {   // el servidor paga el premio a tu cuenta; aquí mostramos cuánto subió
     const antes = { m: perfil.monedas, x: perfil.xp, nv: nivelCuenta() };
     setTimeout(async () => {
-      if (practica) await rpcCuenta('pvp_practica', {}); else await cargarCuenta();
+      if (practica) await rpcCuenta('pvp_practica', {}); else { await cargarCuenta(); for (let i = 0; i < 3 && perfil.monedas === antes.m; i++) { await new Promise(r => setTimeout(r, 2500)); await cargarCuenta(); } }   // por si el premio llega un poquito tarde
       const dm = perfil.monedas - antes.m, dx = perfil.xp - antes.x;
       if ($('premio')) $('premio').textContent = dm > 0 || dx > 0 ? `+🪙 ${dm} · +⭐ ${dx} XP (tienes 🪙 ${perfil.monedas})` : practica ? 'Práctica: el premio es cada minuto como máximo' : 'Premio guardado en tu cuenta';
       if (nivelCuenta() > antes.nv) aviso(`⭐ ¡Subiste a entrenador nivel ${nivelCuenta()}!`);
