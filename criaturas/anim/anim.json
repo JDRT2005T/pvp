@@ -1,0 +1,222 @@
+{
+ "agua1": {
+  "w": 39,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 1
+ },
+ "agua2": {
+  "w": 59,
+  "h": 60,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 1
+ },
+ "agua3": {
+  "w": 74,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 1
+ },
+ "fuego1": {
+  "w": 45,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 2
+ },
+ "fuego2": {
+  "w": 62,
+  "h": 60,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 3
+ },
+ "fuego3": {
+  "w": 74,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 3
+ },
+ "planta1": {
+  "w": 52,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 2
+ },
+ "planta2": {
+  "w": 73,
+  "h": 60,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 2
+ },
+ "planta3": {
+  "w": 63,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 2
+ },
+ "rayo1": {
+  "w": 35,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 1
+ },
+ "rayo2": {
+  "w": 48,
+  "h": 60,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ]
+  ],
+  "patas": 2
+ }
+}

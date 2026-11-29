@@ -255,8 +255,25 @@ function criatura(c, p, x, y, t, op = {}) {
   c.translate(golpe * 9 * mira, -salto);
   c.scale(mira * (1 + golpe * .12), 1 - golpe * .1);
   if (op.aura) { const g = c.createRadialGradient(0, -20, 4, 0, -20, 70); g.addColorStop(0, op.aura + '88'); g.addColorStop(1, op.aura + '00'); c.fillStyle = g; c.beginPath(); c.arc(0, -20, 70, 0, 7); c.fill(); }
-  const et = p.salvaje ? 0 : op.etapa ?? S.etapa(p), spr = sprite(p.salvaje ? 'salvaje_' + p.tipo : p.especie + (et + 1));
-  if (spr) {
+  const et = p.salvaje ? 0 : op.etapa ?? S.etapa(p), nom = p.salvaje ? 'salvaje_' + p.tipo : p.especie + (et + 1);
+  const hj = hojaAnim(nom), spr = hj ? null : sprite(nom);
+  if (hj) {
+    // animación cuadro por cuadro (patas, cuerpo y cola se mueven por separado)
+    const alto = p.salvaje ? (p.tipo === 'grande' ? 92 : 44) : [54, 68, 86][et];
+    const m = hj.meta, base = m.h - 2 * m.pad, esc = alto / base;
+    let fila = 0, col = Math.floor(t * 3 + (p.x || 0) * .01) % 4;                       // quieta: respira despacio
+    if (op.golpe > 0) { fila = 2; col = Math.min(2, Math.floor((1 - op.golpe) * 3)); }    // atacando
+    else if (mov > .4) { fila = 1; col = Math.floor(t * 9) % 4; }                         // caminando
+    c.restore(); c.save(); c.translate(x, y);   // sin los meneos de antes: ahora se mueve el dibujo
+    if (op.alpha != null) c.globalAlpha *= op.alpha;
+    if (op.aura) { const g = c.createRadialGradient(0, -alto / 2, 4, 0, -alto / 2, alto); g.addColorStop(0, op.aura + '88'); g.addColorStop(1, op.aura + '00'); c.fillStyle = g; c.beginPath(); c.arc(0, -alto / 2, alto, 0, 7); c.fill(); }
+    c.scale(mira * esc, esc); c.imageSmoothingEnabled = false;
+    const sx = col * m.w, sy = fila * m.h, dx = -m.w / 2, dy = -(m.h - m.pad);
+    c.drawImage(hj.img, sx, sy, m.w, m.h, dx, dy, m.w, m.h);
+    if (op.flash > 0) { c.globalAlpha *= op.flash; c.drawImage(hj.blanco, sx, sy, m.w, m.h, dx, dy, m.w, m.h); }
+    if (op.brillo && !p.salvaje) { c.globalAlpha = .35 + Math.sin(t * 6) * .15; c.globalCompositeOperation = 'lighter'; c.drawImage(hj.img, sx, sy, m.w, m.h, dx, dy, m.w, m.h); }
+  }
+  else if (spr) {
     // sprite en pixel art: respira quieto, se mece al caminar y parpadea en blanco cuando le pegan
     const alto = p.salvaje ? (p.tipo === 'grande' ? 92 : 44) : [54, 68, 86][et];
     const res = 1 + Math.sin(t * 3 + (p.x || 0)) * .025 * (1 - mov), ladeo = Math.sin(fase) * .06 * mov;
@@ -272,7 +289,21 @@ function criatura(c, p, x, y, t, op = {}) {
   c.restore();
 }
 // sprites hechos con IA y pasados a pixel art (criaturas/*.png); si falta alguno se dibuja a mano
-const SPRITES = {};
+const SPRITES = {}, HOJAS_ANIM = {};
+let ANIM = null;
+fetch('criaturas/anim/anim.json').then(r => r.json()).then(j => { ANIM = j; }).catch(() => {});
+// hojas con los cuadros de animación (criaturas/anim/*.png + anim.json)
+function hojaAnim(nombre) {
+  if (!ANIM) return null;
+  if (!ANIM[nombre]) { const prev = nombre.replace(/3$/, '2'); return prev !== nombre && ANIM[prev] ? hojaAnim(prev) : null; }
+  let h = HOJAS_ANIM[nombre];
+  if (!h) {
+    h = HOJAS_ANIM[nombre] = { img: new Image(), meta: ANIM[nombre], listo: false };
+    h.img.onload = () => { const b = document.createElement('canvas'); b.width = h.img.width; b.height = h.img.height; const x = b.getContext('2d'); x.drawImage(h.img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, b.width, b.height); h.blanco = b; h.listo = true; };
+    h.img.src = 'criaturas/anim/' + nombre + '.png';
+  }
+  return h.listo ? h : null;
+}
 const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2'.split(' ');   // los que ya están hechos
 function sprite(nombre) {
   let s = SPRITES[nombre];
