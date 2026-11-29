@@ -87,6 +87,8 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 #pisoNombre{font:800 10px Nunito;color:#cfd8ff;text-align:center}
 .esp .orden{position:absolute;top:4px;left:6px;width:22px;height:22px;border-radius:50%;background:#ffd24a;color:#3a2600;font:400 15px/22px 'Lilita One';text-align:center;box-shadow:0 2px 0 #9a6a00}
 .esp{position:relative}
+.esp.bloqueada canvas{filter:brightness(.25) saturate(0)}
+.esp .candado{position:absolute;left:0;right:0;top:34%;font:900 13px Nunito;color:#ffd24a;text-shadow:0 1px 2px #000;font-style:normal}
 #combo{position:absolute;left:0;right:0;top:24%;text-align:center;font:400 42px/1 'Lilita One',cursive;color:#ffe066;-webkit-text-stroke:2px #3a2600;text-shadow:0 4px 0 #3a2600,0 0 18px #ff9a1f;opacity:0;transform:scale(.5) rotate(-4deg);transition:opacity .15s ease,transform .25s cubic-bezier(.3,1.8,.5,1);pointer-events:none}
 #combo.ver{opacity:1;transform:scale(1) rotate(-4deg)}
 #barras{position:absolute;left:10px;top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:min(210px,38vw);display:flex;flex-direction:column;gap:4px}
@@ -138,7 +140,25 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 <div id="ayudaPC" class="oculto">WASD moverse · Clic atacar (apunta con el mouse) · Q / E poderes · R especial · Espacio o Shift: dash</div>
 <div id="lobby" class="oculto"></div>
 
-<div id="menu" class="capa"><div class="tarjeta">
+<div id="login" class="capa oculto"><div class="tarjeta" style="text-align:center">
+  <h1>ARENA DE CRIATURAS</h1>
+  <p class="sub">Entra con tu WhatsApp: así tus criaturas, monedas y mejoras quedan guardadas aunque cambies de celular.</p>
+  <div id="loginPaso1"><button class="btn prin" id="btnLogin" style="width:100%">📲 Entrar con WhatsApp</button></div>
+  <div id="loginPaso2" class="oculto">
+    <p>Toca el botón: se abre WhatsApp con un mensaje listo para el bot. <b>Solo dale enviar</b> y vuelve aquí.</p>
+    <div style="font:400 34px 'Lilita One';letter-spacing:4px;color:#ffd24a" id="loginCodigo"></div>
+    <a class="btn prin" id="loginLink" target="_blank" rel="noopener" style="display:block;text-decoration:none">📨 Enviar código al bot</a>
+    <p class="pie">Esperando la respuesta del bot… ⏳</p>
+  </div>
+</div></div>
+<div id="inicial" class="capa oculto"><div class="tarjeta" style="text-align:center">
+  <h2>🎉 ESCOGE TU CRIATURA INICIAL</h2>
+  <p class="sub">Las otras las desbloqueas con las monedas que ganas peleando.</p>
+  <div class="especies" id="inicialLista"></div>
+  <div class="ataques" id="inicialInfo">Toca una criatura para verla</div>
+  <div class="fila"><button class="btn prin" id="btnInicial" disabled>¡Esta es la mía!</button></div>
+</div></div>
+<div id="menu" class="capa oculto"><div class="tarjeta">
   <h1>ARENA DE CRIATURAS</h1>
   <p class="sub" id="subMenu"></p>
   <div class="monedas"><span id="mMonedas"></span><span id="mNivel"></span></div>
@@ -180,7 +200,8 @@ if (!ESPECIES[perfil.especie]) perfil.especie = 'fuego';
 if (!Array.isArray(perfil.equipo) || perfil.equipo.length !== 3 || perfil.equipo.some(e => !ESPECIES[e])) perfil.equipo = ['fuego', 'agua', 'planta'];
 for (const e of ESPS) perfil.mej[e] ||= { v: 0, d: 0, r: 0, a: 0 };
 const nivelCuenta = () => 1 + Math.floor(Math.sqrt(perfil.xp / 60));
-const guardarPerfil = () => escribir('criaturas_perfil', perfil);
+const guardarPerfil = () => {};   // ahora todo se guarda en la cuenta (servidor), no en el celular
+let cuenta = null;
 let pid = sessionStorage.getItem('pvp_pid'); if (!pid) { pid = 'j' + Math.random().toString(36).slice(2, 9); sessionStorage.setItem('pvp_pid', pid); }
 
 // ---------- dibujo de las criaturas (a mano, con canvas) ----------
@@ -366,8 +387,9 @@ function sprite(nombre) {
 function pintarMenu() {
   $('mMonedas').textContent = `🪙 ${perfil.monedas}`; $('mNivel').textContent = `⭐ Entrenador nivel ${nivelCuenta()}`;
   $('inpNombre').value = perfil.nombre;
-  $('subMenu').textContent = (sala ? 'Duelo 1 contra 1 · ' : 'Abre el link del bot (!pvp) o practica · ') + 'toca 3 criaturas para tu equipo (en orden de salida)';
-  $('especies').innerHTML = ESPS.map(e => `<div class="esp${perfil.equipo.includes(e) ? ' sel' : ''}" data-e="${e}" style="color:${ESPECIES[e].color}">${perfil.equipo.includes(e) ? `<i class="orden">${perfil.equipo.indexOf(e) + 1}</i>` : ''}<canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
+  $('subMenu').textContent = (sala ? 'Duelo 1 contra 1 · ' : 'Abre el link del bot (!pvp) o practica · ') + 'toca tus criaturas para armar el equipo (hasta 3, en orden de salida)';
+  const mias = perfil.criaturas || ESPS;
+  $('especies').innerHTML = ESPS.map(e => `<div class="esp${perfil.equipo.includes(e) ? ' sel' : ''}${mias.includes(e) ? '' : ' bloqueada'}" data-e="${e}" style="color:${ESPECIES[e].color}">${perfil.equipo.includes(e) ? `<i class="orden">${perfil.equipo.indexOf(e) + 1}</i>` : ''}${mias.includes(e) ? '' : `<i class="candado">🔒 🪙 ${PRECIO_CRIATURA}</i>`}<canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
   const E = ESPECIES[perfil.especie];
   $('evos').innerHTML = E.nombres.map((n, i) => `${i ? '<div class="flecha">✨➜</div>' : ''}<div class="evo"><canvas data-e="${perfil.especie}" data-et="${i}" width="192" height="160"></canvas>${n}<br><span>${i ? 'al llenar la barra' : 'Empieza'}</span></div>`).join('');
   const lista = f => `${f.b.nombre}, ${f.s1.nombre}, ${f.s2.nombre} · especial <b style="color:${E.color}">${f.def.nombre}</b>`;
@@ -375,7 +397,7 @@ function pintarMenu() {
   $('btnEntrar').classList.toggle('oculto', !sala);
 }
 function animarMenu(t) {
-  for (const cv of document.querySelectorAll('#menu canvas[data-e]')) {
+  for (const cv of document.querySelectorAll('.capa:not(.oculto) canvas[data-e]')) {
     const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     const et = +cv.dataset.et, e = cv.width / 100;
     c.setTransform(e, 0, 0, e, cv.width / 2, cv.height - 10 * e);
@@ -383,30 +405,44 @@ function animarMenu(t) {
   }
 }
 // tocar una criatura la mete o la saca del equipo (3 criaturas, en orden de salida)
-$('especies').onclick = e => {
+const PRECIO_CRIATURA = 120;
+let quiereComprar = null, tEquipo;
+$('especies').onclick = async e => {
   const d = e.target.closest('.esp'); if (!d) return; const sp = d.dataset.e; perfil.especie = sp;
+  if (!(perfil.criaturas || ESPS).includes(sp)) {   // bloqueada: comprarla (hay que tocar 2 veces)
+    if (perfil.monedas < PRECIO_CRIATURA) { aviso(`🔒 Te faltan ${PRECIO_CRIATURA - perfil.monedas} monedas para ${ESPECIES[sp].nombres[0]}. ¡Gana duelos!`); pintarMenu(); return; }
+    if (quiereComprar !== sp) { quiereComprar = sp; aviso(`Toca otra vez para comprar a ${ESPECIES[sp].nombres[0]} por 🪙 ${PRECIO_CRIATURA}`); pintarMenu(); return; }
+    quiereComprar = null;
+    const r = await rpcCuenta('pvp_comprar', { p_tipo: 'criatura', p_esp: sp });
+    if (r) { aviso(`🎉 ¡${ESPECIES[sp].nombres[0]} es tuyo!`); avisarCambioEquipo(); }
+    return;
+  }
   const i = perfil.equipo.indexOf(sp);
-  if (i >= 0) perfil.equipo.splice(i, 1); else if (perfil.equipo.length < 3) perfil.equipo.push(sp); else { perfil.equipo.pop(); perfil.equipo.push(sp); }
-  guardarPerfil(); pintarMenu(); if (red) actualizarPresencia(); else if (practica && mundo) S.agregarJugador(mundo, pid, { ...datosYo(), lado: 0 });
+  if (i >= 0) { if (perfil.equipo.length > 1) perfil.equipo.splice(i, 1); } else if (perfil.equipo.length < 3) perfil.equipo.push(sp); else { perfil.equipo.pop(); perfil.equipo.push(sp); }
+  pintarMenu(); avisarCambioEquipo();
+  clearTimeout(tEquipo); tEquipo = setTimeout(() => rpcCuenta('pvp_equipo', { p_equipo: perfil.equipo }), 500);
 };
-$('inpNombre').oninput = () => { perfil.nombre = $('inpNombre').value.trim().slice(0, 16); guardarPerfil(); };
-const listoNombre = () => { if (perfil.equipo.length !== 3) { aviso('Escoge 3 criaturas para tu equipo'); return false; } if (perfil.nombre) return true; aviso('Escribe tu nombre primero'); $('inpNombre').focus(); return false; };
+function avisarCambioEquipo() { if (red) actualizarPresencia(); else if (practica && mundo) { mundo.datos[pid] = datosYo(); sincronizarJugadores(); } }
+let tNombre; $('inpNombre').oninput = () => { perfil.nombre = $('inpNombre').value.trim().slice(0, 16); clearTimeout(tNombre); tNombre = setTimeout(() => perfil.nombre && rpcCuenta('pvp_nombre', { p_nombre: perfil.nombre }), 800); };
+const listoNombre = () => { if (!cuenta) { mostrarLogin(); return false; } if (!perfil.equipo.length) { aviso('Escoge al menos 1 criatura para tu equipo'); return false; } if (perfil.nombre) return true; aviso('Escribe tu nombre primero'); $('inpNombre').focus(); return false; };
 $('btnEntrar').onclick = () => listoNombre() && entrar(false);
 $('btnPractica').onclick = () => listoNombre() && entrar(true);
 let tabMej = perfil.especie;
 function pintarMejoras() {
   $('jMonedas').textContent = `🪙 ${perfil.monedas}`;
-  $('tabsMej').innerHTML = ESPS.map(e => `<button data-e="${e}" class="${e === tabMej ? 'sel' : ''}" style="${e === tabMej ? 'color:' + ESPECIES[e].color : ''}">${ESPECIES[e].nombres[0]}</button>`).join('');
-  const m = perfil.mej[tabMej];
+  if (!(perfil.criaturas || ESPS).includes(tabMej)) tabMej = (perfil.criaturas || ESPS)[0];
+  $('tabsMej').innerHTML = (perfil.criaturas || ESPS).map(e => `<button data-e="${e}" class="${e === tabMej ? 'sel' : ''}" style="${e === tabMej ? 'color:' + ESPECIES[e].color : ''}">${ESPECIES[e].nombres[0]}</button>`).join('');
+  const m = perfil.mej[tabMej] ||= { v: 0, d: 0, r: 0, a: 0 };
   $('listaMej').innerHTML = Object.entries(MEJORAS).map(([k, M]) => {
-    const n = m[k], costo = S.costoMejora(n), max = n >= M.max;
+    const n = m[k] || 0, costo = S.costoMejora(n), max = n >= M.max;
     return `<div class="mej"><div class="n"><b>${M.nombre}</b> <span style="color:var(--suave)">${M.texto} por nivel</span><div class="puntos">${Array.from({ length: M.max }, (_, i) => `<i class="${i < n ? 'si' : ''}"></i>`).join('')}</div></div>
       <button class="btn oro" data-k="${k}" ${max || perfil.monedas < costo ? 'disabled' : ''}>${max ? 'MÁX' : '🪙 ' + costo}</button></div>`;
   }).join('');
 }
 $('tabsMej').onclick = e => { const b = e.target.closest('button'); if (b) { tabMej = b.dataset.e; pintarMejoras(); } };
-$('listaMej').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, n = perfil.mej[tabMej][k], c = S.costoMejora(n);
-  if (n >= MEJORAS[k].max || perfil.monedas < c) return; perfil.monedas -= c; perfil.mej[tabMej][k]++; guardarPerfil(); pintarMejoras(); aviso(`⬆️ ${MEJORAS[k].nombre} de ${ESPECIES[tabMej].nombres[0]} nivel ${n + 1}`); };
+$('listaMej').onclick = async e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const k = b.dataset.k, n = perfil.mej[tabMej]?.[k] || 0;
+  b.disabled = true; const r = await rpcCuenta('pvp_comprar', { p_tipo: 'mejora', p_esp: tabMej, p_k: k });
+  pintarMejoras(); if (r) { aviso(`⬆️ ${MEJORAS[k].nombre} de ${ESPECIES[tabMej].nombres[0]} nivel ${n + 1}`); avisarCambioEquipo(); } };
 let volverMej = () => { $('menu').classList.remove('oculto'); pintarMenu(); };
 $('btnMejoras').onclick = () => { tabMej = perfil.especie; volverMej = () => { $('menu').classList.remove('oculto'); pintarMenu(); }; $('menu').classList.add('oculto'); $('mejoras').classList.remove('oculto'); pintarMejoras(); };
 $('btnVolverMej').onclick = () => { $('mejoras').classList.add('oculto'); volverMej(); };
@@ -416,7 +452,7 @@ let tAviso; function aviso(t) { $('aviso').textContent = t; $('aviso').classList
 const SB = createClient('https://kuyeziqwschacefbgjhs.supabase.co', 'sb_publishable_DAyCnLHJVHprc-QO7QOp4g_15UV8NEA', { realtime: { params: { eventsPerSecond: 60 } } });
 let red = null, soyHost = false, practica = false, entrada = Date.now();
 let mundo = null, fotos = [], ultimaFoto = null, entradas = {}, botsN = 0, finReportado = -1;
-const datosYo = () => ({ nombre: perfil.nombre, especie: perfil.equipo[0], equipo: perfil.equipo, mejs: perfil.mej });
+const datosYo = () => ({ nombre: perfil.nombre, especie: perfil.equipo[0], equipo: perfil.equipo, mejs: perfil.mej, cuenta: cuenta?.id || null });
 function entrar(esPractica) {
   practica = esPractica;
   $('menu').classList.add('oculto'); $('hud').classList.remove('oculto'); $('controles').classList.remove('oculto');
@@ -465,7 +501,7 @@ function sincronizarJugadores() {
 const NOMBRES_BOT = ['Bot Kenji', 'Bot Luna', 'Bot Toro', 'Bot Nube', 'Bot Pixel', 'Bot Yuki', 'Bot Rocco'];
 function agregarBot() {
   if ((mundo.cola || []).length >= 8) return aviso('Máximo 8 en la sala');
-  const id = 'bot' + (++botsN), equipo = [...ESPS].sort(() => Math.random() - .5).slice(0, 3);
+  const id = 'bot' + (++botsN), equipo = [...ESPS].sort(() => Math.random() - .5).slice(0, practica ? perfil.equipo.length : 3);
   mundo.datos ||= {}; mundo.cola ||= [];
   mundo.datos[id] = { nombre: NOMBRES_BOT[botsN % NOMBRES_BOT.length], especie: equipo[0], equipo, bot: true, nivelBot: 2 };
   mundo.cola.push(id);
@@ -502,8 +538,8 @@ setInterval(() => {
 }, 1000 / 30);
 async function reportar(w) {
   if (practica || !sala) return;
-  const jug = Object.values(w.jug).filter(p => !p.salvaje).map(p => ({ nombre: p.nombre, elem: p.especie, criatura: S.nombreDe(p), nivel: p.nivel, kos: p.kos, muertes: p.muertes, dano: Math.round(p.dano), bot: p.bot, awk: p.defVeces }));
-  try { await SB.rpc('pvp_resultado', { p_sala: sala, p_datos: { ronda: w.ronda, ganador: w.jug[w.ganador]?.nombre, jugadores: jug } }); } catch {}
+  const jug = Object.values(w.jug).filter(p => !p.salvaje).map(p => ({ cuenta: p.cuenta || undefined, nombre: p.nombre, elem: p.especie, criatura: S.nombreDe(p), nivel: p.nivel, kos: p.kos, muertes: p.muertes, dano: Math.round(p.dano), bot: p.bot, awk: p.defVeces }));
+  try { await SB.rpc('pvp_resultado', { p_sala: sala, p_datos: { ronda: w.ronda, ganador: w.jug[w.ganador]?.nombre, ganadorCuenta: w.jug[w.ganador]?.cuenta || undefined, jugadores: jug } }); } catch {}
 }
 
 // ---------- los demás: guardar fotos y mezclarlas suavecito ----------
@@ -1448,13 +1484,22 @@ function mostrarFinal() {
   const tabla = Object.values(v.jug).filter(p => !p.salvaje).sort((a, b) => (a.id === v.ganador ? -1 : b.id === v.ganador ? 1 : 0));
   const yo = v.jug[pid], gane = v.ganador === pid;
   let monedas = 0, xp = 0;
-  if (yo) { monedas = Math.round((15 + yo.kos * 6 + Math.floor(yo.dano / 150) + (gane ? 30 : 0)) * (practica ? .6 : 1)); xp = 20 + yo.kos * 8 + (gane ? 40 : 0); const nv = nivelCuenta(); perfil.monedas += monedas; perfil.xp += xp; perfil.partidas++; perfil.kos += yo.kos; if (gane) perfil.victorias++; guardarPerfil(); if (nivelCuenta() > nv) setTimeout(() => aviso(`⭐ ¡Subiste a entrenador nivel ${nivelCuenta()}!`), 800); }
+  if (false) { monedas = Math.round((15 + yo.kos * 6 + Math.floor(yo.dano / 150) + (gane ? 30 : 0)) * (practica ? .6 : 1)); xp = 20 + yo.kos * 8 + (gane ? 40 : 0); const nv = nivelCuenta(); perfil.monedas += monedas; perfil.xp += xp; perfil.partidas++; perfil.kos += yo.kos; if (gane) perfil.victorias++; guardarPerfil(); if (nivelCuenta() > nv) setTimeout(() => aviso(`⭐ ¡Subiste a entrenador nivel ${nivelCuenta()}!`), 800); }
   $('finalCaja').innerHTML = `<h2>${gane ? '🏆 ¡GANASTE!' : `🏆 Ganó ${esc(v.jug[v.ganador]?.nombre || '—')}`}</h2>
     <table class="tabla"><tr><th>#</th><th>Entrenador</th><th>Última criatura</th><th>K.O.</th><th>Le quedan</th><th>Daño</th></tr>
     ${tabla.map((p, i) => `<tr class="${p.id === pid ? 'yo' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(p.nombre)}</td><td style="color:${ESPECIES[p.especie].color}">${S.nombreDe(p)}${p.etapa ? ' ★' : ''}</td><td>${p.kos}</td><td>${p.vivos ?? 0} de ${(p.equipo || []).length || 1}</td><td>${Math.round(p.dano)}</td></tr>`).join('')}</table>
-    ${yo ? `<div class="monedas">+🪙 ${monedas} · +⭐ ${xp} XP</div>` : ''}
+    ${yo ? `<div class="monedas" id="premio">Calculando tu premio… ⏳</div>` : ''}
     <div class="fila"><button class="btn oro" id="finMejoras">⬆️ Mejoras (🪙 ${perfil.monedas})</button><button class="btn prin" id="finSeguir">Volver a la sala</button></div>`;
   $('final').classList.remove('oculto');
+  if (yo && cuenta) {   // el servidor paga el premio a tu cuenta; aquí mostramos cuánto subió
+    const antes = { m: perfil.monedas, x: perfil.xp, nv: nivelCuenta() };
+    setTimeout(async () => {
+      if (practica) await rpcCuenta('pvp_practica', {}); else await cargarCuenta();
+      const dm = perfil.monedas - antes.m, dx = perfil.xp - antes.x;
+      if ($('premio')) $('premio').textContent = dm > 0 || dx > 0 ? `+🪙 ${dm} · +⭐ ${dx} XP (tienes 🪙 ${perfil.monedas})` : practica ? 'Práctica: el premio es cada minuto como máximo' : 'Premio guardado en tu cuenta';
+      if (nivelCuenta() > antes.nv) aviso(`⭐ ¡Subiste a entrenador nivel ${nivelCuenta()}!`);
+    }, practica ? 300 : 2500);
+  }
   $('finSeguir').onclick = () => $('final').classList.add('oculto');
   $('finMejoras').onclick = () => {
     $('final').classList.add('oculto'); tabMej = perfil.especie; $('mejoras').classList.remove('oculto'); pintarMejoras();
@@ -1468,17 +1513,62 @@ function cuadro(ahora) {
   const dt = Math.min(.05, (ahora - antes) / 1000); antes = ahora;
   if (!soyHost && ultimaFoto) S.usarCajas(ultimaFoto.cajas);
   if (!soyHost && pred && ultimaFoto?.jug[pid] && !ultimaFoto.jug[pid].muerto) { const yo = { ...ultimaFoto.jug[pid], x: pred.x, y: pred.y }; S.mover(yo, miEntrada.mx, miEntrada.my, dt); pred.x = yo.x; pred.y = yo.y; }
-  if (!$('menu').classList.contains('oculto')) animarMenu(ahora / 1000);
+  if (document.querySelector('#menu:not(.oculto), #inicial:not(.oculto)')) animarMenu(ahora / 1000);
   else dibujar();
   requestAnimationFrame(cuadro);
 }
-pintarMenu(); requestAnimationFrame(cuadro);
+// ---------- cuenta: entrar con WhatsApp y todo guardado en el servidor ----------
+const BOT_NUM = '573132248904';
+let token = leer('arena_token');
+if (!token) { token = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join(''); escribir('arena_token', token); }
+function usarCuenta(c) {
+  cuenta = c;
+  Object.assign(perfil, { nombre: c.nombre, monedas: c.monedas, xp: c.xp, partidas: c.partidas, victorias: c.victorias, kos: c.kos, criaturas: c.criaturas || [], mej: c.mej || {} });
+  for (const e of ESPS) perfil.mej[e] ||= { v: 0, d: 0, r: 0, a: 0 };
+  perfil.equipo = (c.equipo || []).filter(e => perfil.criaturas.includes(e)); if (!perfil.equipo.length) perfil.equipo = perfil.criaturas.slice(0, 3);
+  if (!perfil.criaturas.includes(perfil.especie)) perfil.especie = perfil.criaturas[0] || 'fuego';
+  if (!document.querySelector('#menu.oculto')) pintarMenu();
+}
+async function rpcCuenta(fn, args) {
+  try { const { data, error } = await SB.rpc(fn, { p_token: token, ...args }); if (error || !data) { aviso('No se pudo, intenta otra vez'); return null; }
+    if (data.error) { aviso({ monedas: '🪙 No te alcanzan las monedas', sesion: 'Vuelve a entrar con WhatsApp', ya: 'Ya la tienes', max: 'Ya está al máximo' }[data.error] || 'No se pudo'); if (data.error === 'sesion') mostrarLogin(); return null; }
+    usarCuenta(data); if ($('mejoras') && !$('mejoras').classList.contains('oculto')) pintarMejoras(); return data; } catch { aviso('Sin conexión'); return null; }
+}
+async function cargarCuenta() { try { const { data } = await SB.rpc('pvp_yo', { p_token: token }); if (data) { usarCuenta(data); return true; } } catch {} return false; }
+const pantallas = ['login', 'inicial', 'menu'];
+function mostrar(cual) { for (const p of pantallas) $(p).classList.toggle('oculto', p !== cual); }
+function mostrarLogin() { mostrar('login'); $('loginPaso1').classList.remove('oculto'); $('loginPaso2').classList.add('oculto'); }
+let esperaLogin;
+$('btnLogin').onclick = async () => {
+  const { data } = await SB.rpc('pvp_pedir_codigo', { p_token: token });
+  if (!data?.codigo) return aviso('No se pudo, intenta otra vez');
+  $('loginCodigo').textContent = data.codigo.toUpperCase();
+  $('loginLink').href = `https://wa.me/${BOT_NUM}?text=${encodeURIComponent('!arena ' + data.codigo)}`;
+  $('loginPaso1').classList.add('oculto'); $('loginPaso2').classList.remove('oculto');
+  clearInterval(esperaLogin); esperaLogin = setInterval(async () => { if (await cargarCuenta()) { clearInterval(esperaLogin); aviso(`✅ ¡Hola, ${cuenta.nombre}!`); seguirConCuenta(); } }, 2000);
+};
+let inicialSel = null;
+function mostrarInicial() {
+  mostrar('inicial');
+  $('inicialLista').innerHTML = ESPS.map(e => `<div class="esp${inicialSel === e ? ' sel' : ''}" data-e="${e}" style="color:${ESPECIES[e].color}"><canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
+}
+$('inicialLista').onclick = e => {
+  const d = e.target.closest('.esp'); if (!d) return; inicialSel = d.dataset.e; mostrarInicial();
+  const E = ESPECIES[inicialSel], f = E.formas[0], g = E.formas[1];
+  $('inicialInfo').innerHTML = `<b style="color:${E.color}">${E.nombres[0]}</b> → evoluciona a <b>${E.nombres[1]}</b><br>${f.b.nombre}, ${f.s1.nombre}, ${f.s2.nombre} · especial <b>${f.def.nombre}</b>`;
+  $('btnInicial').disabled = false;
+};
+$('btnInicial').onclick = async () => { if (!inicialSel) return; const r = await rpcCuenta('pvp_inicial', { p_esp: inicialSel }); if (r) { aviso(`🎉 ¡${ESPECIES[inicialSel].nombres[0]} es tu compañero!`); seguirConCuenta(); } };
+function seguirConCuenta() { if (!cuenta) return mostrarLogin(); if (!cuenta.criaturas?.length) return mostrarInicial(); mostrar('menu'); pintarMenu(); }
+(async () => { if (await cargarCuenta()) seguirConCuenta(); else mostrarLogin(); })();
+requestAnimationFrame(cuadro);
 document.fonts?.ready.then(pintarMenu);
 window.PVP = {
   get vista() { return vista(); }, get soyHost() { return soyHost; }, retrasos, pid, get red() { return red; }, dbg: () => ({ parts: parts.length, efx: efx.length, marcas: marcas.length, rayos: rayos.length, textos: textos.length, fotos: fotos.length, RETRASO }), perfil, entrar, accion, entrada: miEntrada, S, pedir,
   // para las pruebas: manejar a otro jugador como títere (solo el anfitrión)
   titere: (id, mx, my, acc) => { const e = entradas[id] ||= { mx: 0, my: 0, acc: [] }; e.mx = mx; e.my = my; if (acc) e.acc.push(acc); },
   ponerNombre: (n, e) => { perfil.nombre = n; if (e) perfil.especie = e; guardarPerfil(); pintarMenu(); },
+  get cuenta() { return cuenta; }, token, usarCuenta, cargarCuenta, seguirConCuenta, rpcCuenta,
 };
 </script>
 </body>

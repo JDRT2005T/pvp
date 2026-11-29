@@ -133,7 +133,7 @@ export function agregarJugador(w, id, datos) {
   const p = ya || { id, kos: 0, muertes: 0, dano: 0, defVeces: 0, nivel: 1, xp: 0 };
   const equipo = (Array.isArray(datos.equipo) && datos.equipo.length ? datos.equipo : [datos.especie]).filter(e => ESPECIES[e]).slice(0, EQUIPO);
   if (!equipo.length) equipo.push('fuego');
-  Object.assign(p, { nombre: String(datos.nombre || 'Jugador').slice(0, 16), equipo, lado: datos.lado ?? p.lado ?? 0, mejs: datos.mejs || {}, mej: datos.mej || {}, bot: !!datos.bot, nivelBot: datos.nivelBot || 2 });
+  Object.assign(p, { cuenta: datos.cuenta || p.cuenta || null, nombre: String(datos.nombre || 'Jugador').slice(0, 16), equipo, lado: datos.lado ?? p.lado ?? 0, mejs: datos.mejs || {}, mej: datos.mej || {}, bot: !!datos.bot, nivelBot: datos.nivelBot || 2 });
   if (!ya || w.fase === 'lobby') { p.idx = 0; p.vivos = equipo.length; }
   p.especie = equipo[Math.min(p.idx || 0, equipo.length - 1)];
   if (p.mejs[p.especie]) p.mej = p.mejs[p.especie];
@@ -162,6 +162,9 @@ export function empezar(w) {
   w.fase = 'cuenta'; w.cuenta = 3.5; w.fin = DURACION; w.proy = []; w.areas = []; w.haces = []; w.bayas = []; w.cajas = []; w.ganador = null; w.ronda++;
   const pisos = Object.keys(PISOS); w.piso = pisos[Math.floor(Math.random() * pisos.length)]; usarPiso(w.piso);
   ponerSalvajes(w);
+  // duelo parejo: si uno tiene menos criaturas, los dos pelean con la misma cantidad
+  const n = Math.min(...jugadores(w).map(p => (p.equipo || [p.especie]).length));
+  for (const p of jugadores(w)) if (p.equipo) p.equipo = p.equipo.slice(0, n);
   for (const p of jugadores(w)) { reiniciar(p); p.muerto = 0; renacer(w, p); }
   for (const p of jugadores(w)) w.ev.push({ t: 'lanza', id: p.id, lado: p.lado, intro: 1 });
 }
