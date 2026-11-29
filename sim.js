@@ -521,12 +521,14 @@ export function foto(w, completa = true) {
     proy: w.proy.map(b => ({ id: b.id, de: b.de, e: b.e, k: b.k, s: b.s || undefined, x: r1(b.x), y: r1(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), r: b.r, dura: r1(b.dura), gancho: b.gancho || undefined, golpeados: b.golpeados.length ? b.golpeados : undefined })),
     areas: w.areas.map(a => ({ ...a, x: r1(a.x), y: r1(a.y), espera: r1(a.espera) })),
     haces: (w.haces || []).filter(h => h.x2 != null).map(h => ({ id: h.id, de: h.de, e: h.e, k: h.k, dx: h.dx, dy: h.dy, largo: h.largo, ancho: h.ancho, dura: r1(h.dura), total: h.total, tick: h.tick, x1: r1(h.x1), y1: r1(h.y1), x2: r1(h.x2), y2: r1(h.y2), choque: h.choque ? h.choque.map(r1) : undefined })),
-    bayas: w.bayas || [], cajas: (w.cajas || []).map(c => ({ x: c.x, y: c.y, vida: Math.round(c.vida), listo: r1(c.listo) })),
+    bayas: w.bayas || [], cajas: completa ? (w.cajas || []).map(c => ({ x: c.x, y: c.y, vida: Math.round(c.vida), listo: r1(c.listo) })) : undefined,
   };
 }
 // las criaturas salvajes viajan sin lo que nunca cambia (casa, vida máxima, tamaño): aquí se rearma
 const fijosVistos = {};
+let cajasVistas = [];
 export function completar(f) {
+  if (f.cajas) cajasVistas = f.cajas; else f.cajas = cajasVistas;   // las cajas solo viajan cuando cambian
   for (const p of Object.values(f.jug)) if (!p.salvaje) {
     if (p.especie) fijosVistos[p.id] = Object.fromEntries(FIJOS.map(k => [k, p[k]]));
     else if (fijosVistos[p.id]) for (const k of FIJOS) if (fijosVistos[p.id][k] !== undefined) p[k] = fijosVistos[p.id][k];

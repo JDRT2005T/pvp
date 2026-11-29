@@ -436,7 +436,7 @@ setInterval(() => {
   if (antes !== 'lobby' && mundo.fase === 'lobby') sincronizarJugadores();
   const ev = mundo.ev; mundo.ev = [];
   efectos(ev, mundo); evPend.push(...ev);
-  if (red && (++pasoN % 2 === 0 || evPend.length > 12)) { const f = S.foto(mundo, pasoN % 20 < 2 || evPend.some(e => e.t === 'aprende' || e.t === 'vuelve')); ultimaFoto = S.foto(mundo); red.send({ type: 'broadcast', event: 'st', payload: { f, ev: evPend } }); evPend = []; }
+  if (red && (++pasoN % 2 === 0 || evPend.length > 12)) { const f = S.foto(mundo, pasoN % 20 < 2 || evPend.some(e => ['aprende', 'vuelve', 'astilla', 'caja', 'cajaVuelve'].includes(e.t))); ultimaFoto = S.foto(mundo); red.send({ type: 'broadcast', event: 'st', payload: { f, ev: evPend } }); evPend = []; }
   if (mundo.fase === 'fin' && finReportado !== mundo.ronda && mundo.ganador) { finReportado = mundo.ronda; reportar(mundo); }
 }, 1000 / 30);
 async function reportar(w) {
