@@ -614,7 +614,7 @@ const conectado = () => red?.state === 'joined';   // si se cae un momento, espe
 const pedir = c => soyHost ? comando(c) : conectado() && red.send({ type: 'broadcast', event: 'cmd', payload: c });
 
 // ---------- anfitrión: paso del mundo 30 veces por segundo ----------
-let evPend = [], pasoN = 0;
+let evPend = [], pasoN = 0, tPaso = 0; const previo = {};   // posiciones del paso anterior (para dibujar suave)
 setInterval(() => {
   if (!soyHost || !mundo) return;
   const ent = {};
@@ -622,9 +622,10 @@ setInterval(() => {
     if (p.salvaje) continue;
     if (p.bot) ent[p.id] = S.pensarBot(mundo, p);
     else if (p.id === pid) { ent[pid] = { mx: miEntrada.mx, my: miEntrada.my, acc: miEntrada.acc, apunta: miEntrada.apunta, bloq: miEntrada.bloq }; miEntrada.acc = []; }
-    else { const e = entradas[p.id]; if (e) { ent[p.id] = { mx: e.mx, my: e.my, acc: e.acc, apunta: e.apunta }; e.acc = []; } }
+    else { const e = entradas[p.id]; if (e) { ent[p.id] = { mx: e.mx, my: e.my, acc: e.acc, apunta: e.apunta, bloq: e.bloq }; e.acc = []; } }
   }
   const antes = mundo.fase;
+  for (const p of Object.values(mundo.jug)) previo[p.id] = [p.x, p.y]; tPaso = performance.now();
   S.paso(mundo, 1 / 30, ent);
   if (antes !== 'lobby' && mundo.fase === 'lobby') { const per = Object.keys(mundo.jug).find(id => id !== mundo.ganador); if (per && mundo.cola) mundo.cola = [...mundo.cola.filter(x => x !== per), per]; sincronizarJugadores(); }
   const ev = mundo.ev; mundo.ev = [];
@@ -652,7 +653,7 @@ function recibirFoto(p) {
   efectos(p.ev || [], null);
   if (p.f.fase === 'fin' && rondaPagada !== p.f.ronda && !finPendiente) { finPendiente = true; setTimeout(() => { finPendiente = false; mostrarFinal(); }, 900); }
   const yo = p.f.jug[pid];
-  if (yo && pred) { const dx = yo.x - pred.x, dy = yo.y - pred.y, d = Math.hypot(dx, dy); if (d > 140 || yo.muerto || yo.ef.dash > 0 || yo.ef.salto > 0) { pred.x = yo.x; pred.y = yo.y; } else { pred.x += dx * .12; pred.y += dy * .12; } }
+  if (yo && pred) { const dx = yo.x - pred.x, dy = yo.y - pred.y, d = Math.hypot(dx, dy); const quieto = Math.hypot(miEntrada.mx, miEntrada.my) < .1; if (d > 140 || yo.muerto || yo.ef.dash > 0 || yo.ef.salto > 0 || yo.ef.vuela > 0 || yo.ef.agarrado) { pred.x = yo.x; pred.y = yo.y; } else if (d > (quieto ? 6 : 45)) { const f = quieto ? .15 : .05; pred.x += dx * f; pred.y += dy * f; } }   // en movimiento solo corrige si se aleja bastante
   else if (yo) pred = { x: yo.x, y: yo.y };
 }
 function vista() {
@@ -727,6 +728,7 @@ ctrl.addEventListener('pointerdown', e => {
     return;
   }
   if (!tactil) return;
+  if (palanca && !toques.has(palanca.id)) palanca = null;   // si la anterior se quedó pegada, se libera
   if (e.clientX < innerWidth * .55 && !palanca) { palanca = { id: e.pointerId, x: e.clientX, y: e.clientY }; toques.set(e.pointerId, { tipo: 'pal' }); const p = $('palanca'); p.style.display = 'block'; p.style.left = e.clientX - 62 + 'px'; p.style.top = e.clientY - 62 + 'px'; ctrl.setPointerCapture(e.pointerId); }
 });
 ctrl.addEventListener('pointermove', e => {
@@ -752,6 +754,12 @@ const soltar = e => {
   else { accion(t.B.k, t.movio ? { ax: t.ax, ay: t.ay } : { auto: true }); if (apuntando === t) apuntando = null; }
 };
 ctrl.addEventListener('pointerup', soltar); ctrl.addEventListener('pointercancel', soltar);
+ctrl.addEventListener('lostpointercapture', soltar);
+addEventListener('pointerup', soltar, true); addEventListener('pointercancel', soltar, true);   // aunque el dedo se suelte encima de otra pantalla
+const soltarTodo = () => { for (const id of [...toques.keys()]) soltar({ pointerId: id }); palanca = null; miEntrada.mx = miEntrada.my = 0; miEntrada.bloq = false; $('palanca').style.display = 'none'; };
+addEventListener('blur', soltarTodo); document.addEventListener('visibilitychange', () => { if (document.hidden) soltarTodo(); });
+// red de seguridad: si no hay ningún dedo en la pantalla, nada queda presionado
+addEventListener('touchend', e => { if (!e.touches.length && toques.size) soltarTodo(); }, true); addEventListener('touchcancel', e => { if (!e.touches.length && toques.size) soltarTodo(); }, true);
 // dirección hacia el rival (para cuando mantienes un rayo sin arrastrar)
 function haciaRival() {
   const v = vista(), yo = v?.jug[pid]; if (!yo) return null;
@@ -1037,8 +1045,17 @@ function efectos(evs, v) {
   }
 }
 const P = (x, y, z = 0) => [x, y * K - z];   // del piso (x, y, altura) a la pantalla
+// lo que se dibuja: en el anfitrión, las criaturas van entre el paso anterior y el actual (el mundo avanza 30 veces por segundo
+// pero la pantalla se pinta 60 o más: sin esto se ve a saltitos)
+function vistaSuave() {
+  const v = vista(); if (!soyHost || !v) return v;
+  const k = Math.max(0, Math.min(1, (performance.now() - tPaso) / (1000 / 30))); if (k >= 1) return v;
+  const jug = {};
+  for (const [id, p] of Object.entries(v.jug)) { const a = previo[id]; jug[id] = a && Math.hypot(p.x - a[0], p.y - a[1]) < 90 ? { ...p, x: a[0] + (p.x - a[0]) * k, y: a[1] + (p.y - a[1]) * k } : p; }
+  return { ...v, jug };
+}
 function dibujar() {
-  const v = vista(), t = performance.now() / 1000;
+  const v = vistaSuave(), t = performance.now() / 1000;
   const PIX = Math.min(innerWidth, innerHeight) / ALTO_PIX, bw = Math.ceil(innerWidth / PIX), bh = Math.ceil(innerHeight / PIX);
   if (bajo.width !== bw || bajo.height !== bh) { bajo.width = bw; bajo.height = bh; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0d1020'; ctx.fillRect(0, 0, bw, bh);
