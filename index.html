@@ -919,11 +919,11 @@ function efectos(evs, v) {
     else if (e.t === 'choca') { particula(e.x, e.y, 20, '#c8c0b0', 18, 160, .5, 5); estrellas.push({ x: e.x, y: e.y, vida: .2, r: 26 }); const yo = J(pid); if (e.id === pid) { cam.temblor = Math.min(16, cam.temblor + 10); aviso('💫 ¡Te estrellaste!'); } }
     else if (e.t === 'lanza') { lanzamientos[e.id] = performance.now() + (e.intro ? 300 + (e.lado || 0) * 450 : 0); }
     else if (e.t === 'esquiva') { particula(e.x, e.y, 6, '#ffffff', 10, 140, .35, 4); }
-    else if (e.t === 'ya') grande(v.set > 1 ? `RONDA ${v.set}` : '¡A PELEAR!', v.set > 1 ? '¡A pelear!' : '', '#ffb23d', 900);
+    else if (e.t === 'ya') grande(v?.set > 1 ? `RONDA ${v.set}` : '¡A PELEAR!', v?.set > 1 ? '¡A pelear!' : '', '#ffb23d', 900);
     else if (e.t === 'atrapa') { const p = J(e.id); if (p) { efecto('nombre', { id: e.id, n: '¡ATRAPADO!', color: col(e.e) || '#fff' }, 1.1); particula(e.x, e.y, 20, (ESPECIES[e.e] || ESPECIES.roca).color, 18, 200, .6, 5); cam.temblor = Math.max(cam.temblor, 6); } }
     else if (e.t === 'vuela') { const p = J(e.id); if (p) { efecto('nombre', { id: e.id, n: '¡POR LOS AIRES!', color: '#ffffff' }, 1); particula(p.x, p.y, 10, '#ffffff', 14, 260, .5, 5); } }
     else if (e.t === 'trampaPuesta') particula(e.x, e.y, 6, (ESPECIES[e.e] || ESPECIES.roca).color, 8, 120, .4, 4);
-    else if (e.t === 'ronda') { const g = v.jug[e.ganador]; const yoGane = e.ganador === pid, m = e.marcador || {}, ids = Object.keys(m); grande(yoGane ? '¡GANASTE LA RONDA!' : `Ronda para ${esc(g?.nombre || '?')}`, ids.map(id => `${esc(v.jug[id]?.nombre || '?')} ${m[id]}`).join('  ·  ') + `  (gana el primero en ${S.RONDAS_GANAR})`, yoGane ? '#ffd24a' : '#9fd0ff', 2600); }
+    else if (e.t === 'ronda') { const g = v?.jug?.[e.ganador]; const yoGane = e.ganador === pid, m = e.marcador || {}, ids = Object.keys(m); grande(yoGane ? '¡GANASTE LA RONDA!' : `Ronda para ${esc(g?.nombre || '?')}`, ids.map(id => `${esc(v?.jug?.[id]?.nombre || '?')} ${m[id]}`).join('  ·  ') + `  (gana el primero en ${S.RONDAS_GANAR})`, yoGane ? '#ffd24a' : '#9fd0ff', 2600); }
     else if (e.t === 'fin' && !finPendiente) { finPendiente = true; setTimeout(() => { finPendiente = false; mostrarFinal(); }, 900); }
   }
 }
