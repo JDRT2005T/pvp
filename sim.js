@@ -805,10 +805,17 @@ function pensarSalvaje(w, p, dt) {
 
 // ---------- bots ----------
 const memoria = {};
+// dificultad de los bots: 1 Fácil · 2 Normal · 3 Difícil · 4 Experto
+export const DIFICULTAD = {
+  1: { nombre: 'Fácil', error: .3, basico: .25, poder: .03, bloq: .3, salto: .03, esquiva: .5, vel: .75, especial: .5 },
+  2: { nombre: 'Normal', error: .14, basico: .5, poder: .08, bloq: 1, salto: .12, esquiva: 1.1, vel: 1, especial: 1 },
+  3: { nombre: 'Difícil', error: .04, basico: .85, poder: .18, bloq: 2, salto: .28, esquiva: 1.6, vel: 1, especial: 1 },
+  4: { nombre: 'Experto', error: .02, basico: .95, poder: .22, bloq: 2.4, salto: .35, esquiva: 1.8, vel: 1, especial: 1 },
+};
 export function pensarBot(w, p) {
   const acc = [];
   if (p.muerto || w.fase !== 'pelea' && w.fase !== 'cuenta') return { mx: 0, my: 0, acc };
-  const E = ESPECIES[p.especie], m = memoria[p.id] ||= { lado: Math.random() < .5 ? 1 : -1, cambio: 0, error: [0, .25, .14, .07][p.nivelBot || 2] };
+  const E = ESPECIES[p.especie], N = DIFICULTAD[p.nivelBot] || DIFICULTAD[2], m = memoria[p.id] ||= { lado: Math.random() < .5 ? 1 : -1, cambio: 0, error: N.error };
   m.cambio -= 1 / 30; if (m.cambio <= 0) { m.lado *= -1; m.cambio = 1 + Math.random() * 2; }
   const todos = enemigos(w, p).filter(o => !escondido(w, o, p));
   const gente = todos.filter(o => !o.salvaje).sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y));
@@ -828,11 +835,11 @@ export function pensarBot(w, p) {
     }
     // se aparta de las trampas y de las áreas que van a reventar (como haría una persona que las ve)
     for (const q of [...(w.trampas || []), ...w.areas]) if (q.de !== p.id && (q.espera == null || q.espera > .08)) { const qd = dist(q.x, q.y, p.x, p.y) || 1; if (qd < q.r + p.r + 40) { const f = (q.espera == null ? 1.2 : 2) * (1 - qd / (q.r + p.r + 40)) + .4; mx += (p.x - q.x) / qd * f; my += (p.y - q.y) / qd * f; } }
-    for (const b of w.proy) if (b.de !== p.id) { const bd = dist(b.x, b.y, p.x, p.y); if (bd < 220 && ((p.x - b.x) * b.vx + (p.y - b.y) * b.vy) > 0) { const n = Math.hypot(b.vx, b.vy) || 1; mx += -b.vy / n * m.lado * 1.1; my += b.vx / n * m.lado * 1.1; if (bd < 140 && (p.sta ?? 0) >= 60 && Math.random() < .12) acc.push({ k: 'dash', ax: -b.vy / n * m.lado, ay: b.vx / n * m.lado }); } }
+    for (const b of w.proy) if (b.de !== p.id) { const bd = dist(b.x, b.y, p.x, p.y); if (bd < 220 && ((p.x - b.x) * b.vx + (p.y - b.y) * b.vy) > 0) { const n = Math.hypot(b.vx, b.vy) || 1; mx += -b.vy / n * m.lado * N.esquiva; my += b.vx / n * m.lado * N.esquiva; if (bd < 140 && (p.sta ?? 0) >= 60 && Math.random() < .12) acc.push({ k: 'dash', ax: -b.vy / n * m.lado, ay: b.vx / n * m.lado }); } }
     const ang = Math.atan2(dy, dx) + m.error * (Math.random() * 2 - 1), tiro = { ax: Math.cos(ang), ay: Math.sin(ang) };
-    if (d < ((B => B.largo ? B.largo + p.r + obj.r : B.vel * B.dura + obj.r + 20)(ataque(p, 'b'))) && p.cd.b <= 0 && Math.random() < .5) acc.push({ k: 'b', ...tiro });
+    if (d < ((B => B.largo ? B.largo + p.r + obj.r : B.vel * B.dura + obj.r + 20)(ataque(p, 'b'))) && p.cd.b <= 0 && Math.random() < N.basico) acc.push({ k: 'b', ...tiro });
     for (const k of ['s1', 's2']) {
-      const s = ataque(p, k); if (!s || p.cd[k] > 0 || Math.random() > .08) continue;
+      const s = ataque(p, k); if (!s || p.cd[k] > 0 || Math.random() > N.poder) continue;
       const alc = s.alcance || s.largo || (s.vel ? s.vel * s.dura : s.r) || 200;
       if (['escudo', 'cura'].includes(s.t)) { if (p.vida < p.max * .65 && d < 400) acc.push({ k, ax: 0, ay: 0 }); }
       else if (s.t === 'invis') { if (!obj.salvaje && d < 420) acc.push({ k, ax: 0, ay: 0 }); }
@@ -841,7 +848,7 @@ export function pensarBot(w, p) {
       else if (d < alc + 20) acc.push({ k, ax: tiro.ax * Math.min(1, d / alc), ay: tiro.ay * Math.min(1, d / alc) });
     }
     const D = ataque(p, 'def'), alcD = D.alcance || D.largo || D.r;
-    if (p.def >= 100 && !obj.salvaje && d < alcD * .85) acc.push({ k: 'def', ax: dx * Math.min(1, d / (D.alcance || d)), ay: dy * Math.min(1, d / (D.alcance || d)) });
+    if (p.def >= 100 && !obj.salvaje && d < alcD * .85 && Math.random() < N.especial) acc.push({ k: 'def', ax: dx * Math.min(1, d / (D.alcance || d)), ay: dy * Math.min(1, d / (D.alcance || d)) });
   } else { mx = (1000 - p.x) / 1000; my = (650 - p.y) / 650; }
   // bloquea si le viene un rayo o un golpe de cerca; salta las bolas que le llegan
   let bloq = false;
@@ -849,10 +856,11 @@ export function pensarBot(w, p) {
   else if ((p.sta ?? 0) > 45) {
     const rayo = (w.haces || []).some(h => h.de !== p.id && h.x2 != null && distSeg(p.x, p.y, h.x1, h.y1, h.dx, h.dy, h.len || h.largo) < h.ancho + p.r + 10);
     const cerca = gente[0] && dist(p.x, p.y, gente[0].x, gente[0].y) < 110 && gente[0].golpe > 0;
-    if ((rayo && Math.random() < .25) || (cerca && Math.random() < .08)) { m.bloqT = .5 + Math.random() * .5; bloq = true; }
+    if ((rayo && Math.random() < .25 * N.bloq) || (cerca && Math.random() < .08 * N.bloq)) { m.bloqT = .5 + Math.random() * .5; bloq = true; }
   }
-  if ((p.sta ?? 0) > 35 && !bloq) for (const b of w.proy) if (b.de !== p.id) { const bd = dist(b.x, b.y, p.x, p.y); if (bd < 110 && ((p.x - b.x) * b.vx + (p.y - b.y) * b.vy) > 0 && Math.random() < .12) { acc.push({ k: 'salto' }); break; } }
+  if ((p.sta ?? 0) > 35 && !bloq) for (const b of w.proy) if (b.de !== p.id) { const bd = dist(b.x, b.y, p.x, p.y); if (bd < 110 && ((p.x - b.x) * b.vx + (p.y - b.y) * b.vy) > 0 && Math.random() < N.salto) { acc.push({ k: 'salto' }); break; } }
   if (bloq) { acc.length = 0; mx *= .3; my *= .3; }
+  mx *= N.vel; my *= N.vel;
   const ob = obj; return { mx, my, acc, bloq, apunta: ob ? [ob.x - p.x, ob.y - p.y] : null };
 }
 

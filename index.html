@@ -97,6 +97,9 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 #fusiones .receta .falta canvas{filter:brightness(.3) saturate(0)}
 #fusiones .signo{font:400 22px 'Lilita One',cursive;color:#ffd24a}
 #fusiones .receta .btn{grid-column:1/-1;margin-top:4px;padding:8px}
+#dificultad{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:6px 0 2px;font:800 13px Nunito;color:var(--suave)}
+#dificultad button{border:2px solid #ffffff30;background:#ffffff10;color:#fff;border-radius:10px;padding:5px 10px;font:800 13px Nunito;cursor:pointer}
+#dificultad button.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 30%,transparent);box-shadow:0 0 10px var(--c)}
 .esp .rareza{position:absolute;top:4px;right:6px;font:900 9px/1 Nunito;padding:2px 5px;border-radius:6px;background:#0008;font-style:normal;letter-spacing:.3px}
 .esp.r-rara{box-shadow:inset 0 0 0 1px #4fb3ff66}.esp.r-epica{box-shadow:inset 0 0 14px #c46bff55}.esp.r-legendaria{box-shadow:inset 0 0 18px #ffc53177;animation:brillaLeg 2.4s ease-in-out infinite}
 @keyframes brillaLeg{50%{box-shadow:inset 0 0 26px #ffc531aa}}
@@ -191,6 +194,7 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
   <div class="ataques" id="ataques"></div>
   <div class="fila"><button class="btn prin" id="btnEntrar">⚔️ Entrar a la sala</button></div>
   <div class="fila"><button class="btn" id="btnPractica">🤖 Practicar con bots</button><button class="btn oro" id="btnFusiones">🧪 Fusiones</button></div>
+  <div id="dificultad"></div>
   <div class="pie">En el grupo escriban <b>!pvp</b> para que el bot mande una sala nueva · Criaturas originales del grupo</div>
 </div></div>
 
@@ -221,6 +225,13 @@ const $ = id => document.getElementById(id);
 const sala = new URLSearchParams(location.search).get('s');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const leer = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+let dificultad = [1, 2, 3, 4].includes(leer('arena_dif')) ? leer('arena_dif') : 2;   // dificultad de los bots (se recuerda en este celular)
+const COL_DIF = { 1: '#6be37f', 2: '#4fb3ff', 3: '#ff9a3c', 4: '#ff4d6d' }, PREMIO_DIF = { 1: 12, 2: 25, 3: 40, 4: 60 };
+function pintarDificultad() {
+  const d = $('dificultad'); if (!d) return;
+  d.innerHTML = '🤖 Bots: ' + [1, 2, 3, 4].map(n => `<button data-d="${n}" class="${n === dificultad ? 'sel' : ''}" style="--c:${COL_DIF[n]}">${S.DIFICULTAD[n].nombre} · 🪙${PREMIO_DIF[n]}</button>`).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('#dificultad [data-d]'); if (!b) return; dificultad = +b.dataset.d; try { localStorage.setItem('arena_dif', JSON.stringify(dificultad)); } catch {} pintarDificultad(); for (const id of Object.keys(mundo?.datos || {})) if (mundo.datos[id].bot) mundo.datos[id].nivelBot = dificultad; for (const p of Object.values(mundo?.jug || {})) if (p.bot) p.nivelBot = dificultad; });
 const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const ESPS = Object.keys(ESPECIES);
 const K = .62;   // qué tanto se "acuesta" el piso (cámara inclinada)
@@ -452,6 +463,7 @@ function pintarMenu() {
   const lista = f => `${f.b.nombre}, ${f.s1.nombre}, ${f.s2.nombre} · especial <b style="color:${E.color}">${f.def.nombre}</b>`;
   $('ataques').innerHTML = `<b>${E.nombres[0]}:</b> ${lista(E.formas[0])}<br><b>${E.nombres[1]}:</b> ${lista(E.formas[1])}<br><span style="color:var(--suave)">❤️ vida · ⚡ especial (se llena peleando) · ✨ evolución (llénala y te transformas con otros ataques)</span>`;
   $('btnEntrar').classList.toggle('oculto', !sala);
+  pintarDificultad();
 }
 function animarMenu(t) {
   for (const cv of document.querySelectorAll('.capa:not(.oculto) canvas[data-e]')) {
@@ -587,7 +599,7 @@ function agregarBot() {
   if ((mundo.cola || []).length >= 8) return aviso('Máximo 8 en la sala');
   const id = 'bot' + (++botsN), equipo = [...ESPS].sort(() => Math.random() - .5).slice(0, practica ? perfil.equipo.length : 3);
   mundo.datos ||= {}; mundo.cola ||= [];
-  mundo.datos[id] = { nombre: NOMBRES_BOT[botsN % NOMBRES_BOT.length], especie: equipo[0], equipo, bot: true, nivelBot: 2 };
+  mundo.datos[id] = { nombre: NOMBRES_BOT[botsN % NOMBRES_BOT.length], especie: equipo[0], equipo, bot: true, nivelBot: dificultad };
   mundo.cola.push(id);
 }
 function comando(c) {
@@ -1756,9 +1768,11 @@ function mostrarFinal() {
   if (yo && cuenta) {   // el servidor paga el premio a tu cuenta; aquí mostramos cuánto subió
     const antes = { m: perfil.monedas, x: perfil.xp, nv: nivelCuenta() };
     setTimeout(async () => {
-      if (practica) await rpcCuenta('pvp_practica', {}); else { await cargarCuenta(); for (let i = 0; i < 3 && perfil.monedas === antes.m; i++) { await new Promise(r => setTimeout(r, 2500)); await cargarCuenta(); } }   // por si el premio llega un poquito tarde
+      let r = null;
+      if (practica) r = await rpcCuenta('pvp_practica', { p_gano: !!gane, p_nivel: dificultad }); else { await cargarCuenta(); for (let i = 0; i < 3 && perfil.monedas === antes.m; i++) { await new Promise(r => setTimeout(r, 2500)); await cargarCuenta(); } }   // por si el premio llega un poquito tarde
       const dm = perfil.monedas - antes.m, dx = perfil.xp - antes.x;
-      if ($('premio')) $('premio').textContent = dm > 0 || dx > 0 ? `+🪙 ${dm} · +⭐ ${dx} XP (tienes 🪙 ${perfil.monedas})` : practica ? 'Práctica: el premio es cada minuto como máximo' : 'Premio guardado en tu cuenta';
+      if ($('premio')) $('premio').textContent = dm > 0 || dx > 0 ? `+🪙 ${dm} · +⭐ ${dx} XP (tienes 🪙 ${perfil.monedas})${practica ? ` · Bots ${S.DIFICULTAD[dificultad].nombre}` : ''}`
+        : practica ? (r?.motivo === 'tope' ? 'Ya ganaste el máximo de hoy con bots (🪙 400). ¡Pelea contra personas!' : r?.motivo === 'espera' ? 'Espera un poquito entre prácticas para el siguiente premio' : 'Sin premio esta vez') : 'Premio guardado en tu cuenta';
       if (nivelCuenta() > antes.nv) aviso(`⭐ ¡Subiste a entrenador nivel ${nivelCuenta()}!`);
     }, practica ? 300 : 2500);
   }
