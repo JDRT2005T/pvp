@@ -83,12 +83,17 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 .orbe{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 12%,#c58bff 13% 45%,#5a2a9a 46%);border:1.5px solid #ffd24a;position:relative}
 .orbe::after{content:"";position:absolute;left:-1px;right:-1px;top:50%;height:2px;margin-top:-1px;background:#ffd24a}
 .orbe.cayo{filter:grayscale(1) brightness(.5)}.orbe.ahora{box-shadow:0 0 6px #ffd24a}
+.rondas i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffffff33;margin:0 1px;vertical-align:middle;border:1px solid #fff6}.rondas i.si{background:#ffd24a;border-color:#ffd24a;box-shadow:0 0 6px #ffd24a}
 #relojDuelo{font:400 19px 'Lilita One',cursive;background:#000a;border-radius:10px;padding:2px 10px;margin-top:2px;text-shadow:0 2px 0 #000}
 #pisoNombre{font:800 10px Nunito;color:#cfd8ff;text-align:center}
 .esp .orden{position:absolute;top:4px;left:6px;width:22px;height:22px;border-radius:50%;background:#ffd24a;color:#3a2600;font:400 15px/22px 'Lilita One';text-align:center;box-shadow:0 2px 0 #9a6a00}
 .esp{position:relative}
 .esp.bloqueada canvas{filter:brightness(.25) saturate(0)}
-.esp .candado{position:absolute;left:0;right:0;top:34%;font:900 13px Nunito;color:#ffd24a;text-shadow:0 1px 2px #000;font-style:normal}
+.esp .rareza{position:absolute;top:4px;right:6px;font:900 9px/1 Nunito;padding:2px 5px;border-radius:6px;background:#0008;font-style:normal;letter-spacing:.3px}
+.esp.r-rara{box-shadow:inset 0 0 0 1px #4fb3ff66}.esp.r-epica{box-shadow:inset 0 0 14px #c46bff55}.esp.r-legendaria{box-shadow:inset 0 0 18px #ffc53177;animation:brillaLeg 2.4s ease-in-out infinite}
+@keyframes brillaLeg{50%{box-shadow:inset 0 0 26px #ffc531aa}}
+.esp .candado{position:absolute;left:50%;transform:translateX(-50%);top:34%;font:900 13px Nunito;color:#ffd24a;text-shadow:0 1px 2px #000;font-style:normal;background:#000b;padding:2px 7px;border-radius:8px;white-space:nowrap;z-index:1}
+.rondasFin{text-align:center;font:800 14px Nunito;color:#ffd24a;margin:-4px 0 6px}
 #combo{position:absolute;left:0;right:0;top:24%;text-align:center;font:400 42px/1 'Lilita One',cursive;color:#ffe066;-webkit-text-stroke:2px #3a2600;text-shadow:0 4px 0 #3a2600,0 0 18px #ff9a1f;opacity:0;transform:scale(.5) rotate(-4deg);transition:opacity .15s ease,transform .25s cubic-bezier(.3,1.8,.5,1);pointer-events:none}
 #combo.ver{opacity:1;transform:scale(1) rotate(-4deg)}
 #girar{position:fixed;inset:0;z-index:70;background:#0d1020f2;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
@@ -374,7 +379,7 @@ function hojaAnim(nombre) {
   }
   return h.listo ? h : null;
 }
-const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2 rayo3 hielo1 hielo3 sombra1 sombra3 roca1 roca3'.split(' ');   // los que ya están hechos
+const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2 rayo3 hielo1 hielo3 sombra1 sombra3 roca1 roca3 psiquico1 psiquico3 dragon1 dragon3 zorro1 zorro3 astral1 astral3'.split(' ');   // los que ya están hechos
 function sprite(nombre) {
   let s = SPRITES[nombre];
   if (!s && !HAY.includes(nombre)) {   // mientras llega la final, usa la anterior (más grande); si no hay nada, se dibuja a mano
@@ -400,7 +405,7 @@ function pintarMenu() {
   $('inpNombre').value = perfil.nombre;
   $('subMenu').textContent = (sala ? 'Duelo 1 contra 1 · ' : 'Abre el link del bot (!pvp) o practica · ') + 'toca tus criaturas para armar el equipo (hasta 3, en orden de salida)';
   const mias = perfil.criaturas || ESPS;
-  $('especies').innerHTML = ESPS.map(e => `<div class="esp${perfil.equipo.includes(e) ? ' sel' : ''}${mias.includes(e) ? '' : ' bloqueada'}" data-e="${e}" style="color:${ESPECIES[e].color}">${perfil.equipo.includes(e) ? `<i class="orden">${perfil.equipo.indexOf(e) + 1}</i>` : ''}${mias.includes(e) ? '' : `<i class="candado">🔒 🪙 ${PRECIO_CRIATURA}</i>`}<canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
+  $('especies').innerHTML = ESPS.map(e => `<div class="esp r-${ESPECIES[e].rareza || 'comun'}${perfil.equipo.includes(e) ? ' sel' : ''}${mias.includes(e) ? '' : ' bloqueada'}" data-e="${e}" style="color:${ESPECIES[e].color}">${perfil.equipo.includes(e) ? `<i class="orden">${perfil.equipo.indexOf(e) + 1}</i>` : ''}<i class="rareza" style="color:${S.rarezaDe(e).color}">${S.rarezaDe(e).nombre.toUpperCase()}</i>${mias.includes(e) ? '' : `<i class="candado">🔒 🪙 ${S.rarezaDe(e).precio}</i>`}<canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
   const E = ESPECIES[perfil.especie];
   $('evos').innerHTML = E.nombres.map((n, i) => `${i ? '<div class="flecha">✨➜</div>' : ''}<div class="evo"><canvas data-e="${perfil.especie}" data-et="${i}" width="192" height="160"></canvas>${n}<br><span>${i ? 'al llenar la barra' : 'Empieza'}</span></div>`).join('');
   const lista = f => `${f.b.nombre}, ${f.s1.nombre}, ${f.s2.nombre} · especial <b style="color:${E.color}">${f.def.nombre}</b>`;
@@ -421,8 +426,9 @@ let quiereComprar = null, tEquipo;
 $('especies').onclick = async e => {
   const d = e.target.closest('.esp'); if (!d) return; const sp = d.dataset.e; perfil.especie = sp;
   if (!(perfil.criaturas || ESPS).includes(sp)) {   // bloqueada: comprarla (hay que tocar 2 veces)
-    if (perfil.monedas < PRECIO_CRIATURA) { aviso(`🔒 Te faltan ${PRECIO_CRIATURA - perfil.monedas} monedas para ${ESPECIES[sp].nombres[0]}. ¡Gana duelos!`); pintarMenu(); return; }
-    if (quiereComprar !== sp) { quiereComprar = sp; aviso(`Toca otra vez para comprar a ${ESPECIES[sp].nombres[0]} por 🪙 ${PRECIO_CRIATURA}`); pintarMenu(); return; }
+    const precio = S.rarezaDe(sp).precio, rz = S.rarezaDe(sp).nombre;
+    if (perfil.monedas < precio) { aviso(`🔒 ${ESPECIES[sp].nombres[0]} (${rz}) cuesta 🪙 ${precio}: te faltan ${precio - perfil.monedas}. ¡Gana duelos!`); pintarMenu(); return; }
+    if (quiereComprar !== sp) { quiereComprar = sp; aviso(`Toca otra vez para comprar a ${ESPECIES[sp].nombres[0]} (${rz}) por 🪙 ${precio}`); pintarMenu(); return; }
     quiereComprar = null;
     const r = await rpcCuenta('pvp_comprar', { p_tipo: 'criatura', p_esp: sp });
     if (r) { aviso(`🎉 ¡${ESPECIES[sp].nombres[0]} es tuyo!`); avisarCambioEquipo(); }
@@ -879,6 +885,8 @@ function efectos(evs, v) {
       else if (e.e === 'planta' && !e.crater) efecto('raices', { x: e.x, y: e.y, r: e.r }, def ? 1.2 : .8);
       else if (e.e === 'hielo') { efecto('estacas', { x: e.x, y: e.y, r: e.r }, def ? 1.3 : .9); if (def) efecto('ola', { x: e.x, y: e.y, r: e.r, c: '#bfefff' }, .8); }
       else if (e.e === 'sombra') efecto('oscuro', { x: e.x, y: e.y, r: e.r }, def ? 1.3 : .9);
+      else if (e.e === 'psiquico') { efecto('oscuro', { x: e.x, y: e.y, r: e.r, c0: '#3a0a30', c1: '#ff6fd0cc', c2: '#ff6fd0', c3: '#ffd3f2' }, def ? 1.3 : .8); efecto('ola', { x: e.x, y: e.y, r: e.r, c: '#ff9fe0' }, .7); }
+      else if (e.e === 'dragon') { efecto('explosion', { x: e.x, y: e.y, r: e.r * .8 }, def ? 1.2 : .7); efecto('ola', { x: e.x, y: e.y, r: e.r, c: '#4f7dff' }, .8); }
       else if (e.e === 'roca') { efecto('tierra', { x: e.x, y: e.y, r: e.r }, .8); efecto('estacas', { x: e.x, y: e.y, r: e.r, roca: 1 }, def ? 1.2 : .8); }
       if (e.crater) efecto('tierra', { x: e.x, y: e.y, r: e.r }, .7);
     }
@@ -911,7 +919,11 @@ function efectos(evs, v) {
     else if (e.t === 'choca') { particula(e.x, e.y, 20, '#c8c0b0', 18, 160, .5, 5); estrellas.push({ x: e.x, y: e.y, vida: .2, r: 26 }); const yo = J(pid); if (e.id === pid) { cam.temblor = Math.min(16, cam.temblor + 10); aviso('💫 ¡Te estrellaste!'); } }
     else if (e.t === 'lanza') { lanzamientos[e.id] = performance.now() + (e.intro ? 300 + (e.lado || 0) * 450 : 0); }
     else if (e.t === 'esquiva') { particula(e.x, e.y, 6, '#ffffff', 10, 140, .35, 4); }
-    else if (e.t === 'ya') grande('¡A PELEAR!', '', '#ffb23d', 900);
+    else if (e.t === 'ya') grande(v.set > 1 ? `RONDA ${v.set}` : '¡A PELEAR!', v.set > 1 ? '¡A pelear!' : '', '#ffb23d', 900);
+    else if (e.t === 'atrapa') { const p = J(e.id); if (p) { efecto('nombre', { id: e.id, n: '¡ATRAPADO!', color: col(e.e) || '#fff' }, 1.1); particula(e.x, e.y, 20, (ESPECIES[e.e] || ESPECIES.roca).color, 18, 200, .6, 5); cam.temblor = Math.max(cam.temblor, 6); } }
+    else if (e.t === 'vuela') { const p = J(e.id); if (p) { efecto('nombre', { id: e.id, n: '¡POR LOS AIRES!', color: '#ffffff' }, 1); particula(p.x, p.y, 10, '#ffffff', 14, 260, .5, 5); } }
+    else if (e.t === 'trampaPuesta') particula(e.x, e.y, 6, (ESPECIES[e.e] || ESPECIES.roca).color, 8, 120, .4, 4);
+    else if (e.t === 'ronda') { const g = v.jug[e.ganador]; const yoGane = e.ganador === pid, m = e.marcador || {}, ids = Object.keys(m); grande(yoGane ? '¡GANASTE LA RONDA!' : `Ronda para ${esc(g?.nombre || '?')}`, ids.map(id => `${esc(v.jug[id]?.nombre || '?')} ${m[id]}`).join('  ·  ') + `  (gana el primero en ${S.RONDAS_GANAR})`, yoGane ? '#ffd24a' : '#9fd0ff', 2600); }
     else if (e.t === 'fin' && !finPendiente) { finPendiente = true; setTimeout(() => { finPendiente = false; mostrarFinal(); }, 900); }
   }
 }
@@ -955,6 +967,18 @@ function dibujar() {
     ctx.fillStyle = E.color + '26'; ctx.beginPath(); ctx.ellipse(x, y, a.r, a.r * K, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = E.color + 'dd'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -t * 40; ctx.beginPath(); ctx.ellipse(x, y, a.r, a.r * K, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = E.color + '55'; ctx.beginPath(); ctx.ellipse(x, y, a.r * k, a.r * k * K, 0, 0, 7); ctx.fill();
+  }
+  for (const q of v.trampas || []) {   // trampas: el dueño la ve clarita; el rival apenas la nota (¡ojo dónde pisas!)
+    const [x, y] = P(q.x, q.y), mia = q.de === pid, E = ESPECIES[q.e] || ESPECIES.roca, al = mia ? .9 : .45, gi = t * 2;
+    ctx.globalAlpha = al * (q.arma > 0 ? .5 : 1);
+    if (q.e === 'roca') {   // arena movediza: remolino de arena
+      for (let j = 0; j < 3; j++) { ctx.strokeStyle = j % 2 ? '#c9955a' : '#8a6a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, q.r * (1 - j * .28), q.r * (1 - j * .28) * K, gi * (j % 2 ? -1 : 1), 0, 4.5); ctx.stroke(); }
+      ctx.fillStyle = '#b08a5a33'; ctx.beginPath(); ctx.ellipse(x, y, q.r, q.r * K, 0, 0, 7); ctx.fill();
+    } else {   // jaula de energía: anillo con rayitas
+      ctx.strokeStyle = E.color; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.ellipse(x, y, q.r, q.r * K, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      for (let j = 0; j < 6; j++) { const a = gi + j * 1.047, px = x + Math.cos(a) * q.r, py = y + Math.sin(a) * q.r * K; ctx.fillStyle = j % 2 ? E.color2 : E.color; ctx.fillRect(px - 2, py - 6, 4, 8); }
+    }
+    ctx.globalAlpha = 1;
   }
   if (yo && !yo.muerto && apuntando) {
     const s = S.ataque(yo, apuntando.B.k);
@@ -1099,7 +1123,9 @@ function haz(h, t) {
   ctx.lineCap = 'round';
   ctx.globalCompositeOperation = 'lighter';
   for (const [w, col] of [[ancho * 1.8, E.color + '40'], [ancho, E.color + 'aa'], [ancho * .4, E.color2 + 'bb'], [ancho * .12, '#ffffffcc']]) {
-    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    if (h.pts) trazar(h.pts, 20); else { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+    ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';
   // llamitas o espuma a lo largo del rayo
@@ -1266,9 +1292,9 @@ function dibujarEfectos(v, t, piso) {
       }
       case 'oscuro': {   // sombra: una cúpula morada que se cierra y se va
         const [x, y] = P(f.x, f.y), r = f.r * (k < .3 ? .4 + k * 2 : 1);
-        ctx.globalAlpha = .55 * (1 - k); const g = ctx.createRadialGradient(x, y - 10, 4, x, y - 10, r); g.addColorStop(0, '#1a0830'); g.addColorStop(.7, '#4a1f8acc'); g.addColorStop(1, '#a56bff00');
+        ctx.globalAlpha = .55 * (1 - k); const g = ctx.createRadialGradient(x, y - 10, 4, x, y - 10, r); g.addColorStop(0, f.c0 || '#1a0830'); g.addColorStop(.7, f.c1 || '#4a1f8acc'); g.addColorStop(1, (f.c2 || '#a56bff') + '00');
         ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - 10, r, r * .75, 0, 0, 7); ctx.fill();
-        ctx.globalAlpha = 1 - k; for (let j = 0; j < 10; j++) { const a = rnd() * 7 + k * 3, d = r * (.4 + rnd() * .6); ctx.fillStyle = j % 2 ? '#e3d0ff' : '#a56bff'; ctx.fillRect(x + Math.cos(a) * d - 2, y - 10 + Math.sin(a) * d * .6 - k * 30, 4, 4); }
+        ctx.globalAlpha = 1 - k; for (let j = 0; j < 10; j++) { const a = rnd() * 7 + k * 3, d = r * (.4 + rnd() * .6); ctx.fillStyle = j % 2 ? (f.c3 || '#e3d0ff') : (f.c2 || '#a56bff'); ctx.fillRect(x + Math.cos(a) * d - 2, y - 10 + Math.sin(a) * d * .6 - k * 30, 4, 4); }
         break;
       }
       case 'tierra': {   // salir de bajo tierra: terrones volando
@@ -1470,7 +1496,10 @@ function hud(v, yo) {
   // lo mismo con los botones: si una criatura queda debajo, el botón se vuelve transparente
   const enPantalla = Object.values(v.jug).filter(p => !p.salvaje && !p.muerto).map(p => [(p.x - cam.x) * cam.z + innerWidth / 2, (p.y * K - cam.y * K) * cam.z + innerHeight / 2 + (cam.offY || 0)]);
   for (const B of BOTONES) { const r = B.el.getBoundingClientRect(); const tapa = enPantalla.some(([x, y]) => x > r.left - 20 && x < r.right + 20 && y > r.top - 10 && y - 70 * cam.z < r.bottom); B.el.style.opacity = tapa ? .3 : ''; }
-  { const sg = Math.ceil(v.fase === 'pelea' ? v.fin : v.fase === 'cuenta' ? S.DURACION : 0); $('relojDuelo').textContent = v.fase === 'lobby' ? 'VS' : v.fase === 'fin' ? 'FIN' : `${Math.floor(sg / 60)}:${String(sg % 60).padStart(2, '0')}`; $('pisoNombre').textContent = S.PISOS[v.piso]?.nombre || ''; }
+  { const sg = Math.ceil(v.fase === 'pelea' ? v.fin : v.fase === 'cuenta' ? S.DURACION : 0); $('relojDuelo').textContent = v.fase === 'lobby' ? 'VS' : v.fase === 'fin' ? 'FIN' : v.fase === 'entre' ? '¡RONDA!' : `${Math.floor(sg / 60)}:${String(sg % 60).padStart(2, '0')}`;
+    const m = v.marcador || {}, lados = [porLado[0], porLado[1]];
+    const puntos = n => { const g = m[lados[n]?.id] || 0; return Array.from({ length: S.RONDAS_GANAR }, (_, i) => `<i class="${i < g ? 'si' : ''}"></i>`).join(''); };
+    $('pisoNombre').innerHTML = v.fase === 'lobby' ? (S.PISOS[v.piso]?.nombre || '') : `<span class="rondas">${puntos(0)}</span> R${v.set || 1} <span class="rondas">${puntos(1)}</span>`; }
   if (v.fase === 'pelea') { const s = Math.ceil(v.fin); $('reloj').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('reloj').style.color = s <= 10 ? '#ff6b5d' : '#fff'; }
   else if (v.fase === 'cuenta') $('reloj').textContent = Math.ceil(v.cuenta);
   else $('reloj').textContent = v.fase === 'fin' ? 'FIN' : '';
@@ -1547,7 +1576,8 @@ function mostrarFinal() {
   const yo = v.jug[pid], gane = v.ganador === pid;
   let monedas = 0, xp = 0;
   if (false) { monedas = Math.round((15 + yo.kos * 6 + Math.floor(yo.dano / 150) + (gane ? 30 : 0)) * (practica ? .6 : 1)); xp = 20 + yo.kos * 8 + (gane ? 40 : 0); const nv = nivelCuenta(); perfil.monedas += monedas; perfil.xp += xp; perfil.partidas++; perfil.kos += yo.kos; if (gane) perfil.victorias++; guardarPerfil(); if (nivelCuenta() > nv) setTimeout(() => aviso(`⭐ ¡Subiste a entrenador nivel ${nivelCuenta()}!`), 800); }
-  $('finalCaja').innerHTML = `<h2>${gane ? '🏆 ¡GANASTE!' : `🏆 Ganó ${esc(v.jug[v.ganador]?.nombre || '—')}`}</h2>
+  const mf = v.marcador || {}, rondasTxt = Object.keys(mf).length ? `<div class="rondasFin">Rondas: ${Object.entries(mf).map(([id, n]) => `${esc(v.jug[id]?.nombre || '?')} <b>${n}</b>`).join(' · ')}</div>` : '';
+  $('finalCaja').innerHTML = `<h2>${gane ? '🏆 ¡GANASTE!' : `🏆 Ganó ${esc(v.jug[v.ganador]?.nombre || '—')}`}</h2>${rondasTxt}
     <table class="tabla"><tr><th>#</th><th>Entrenador</th><th>Última criatura</th><th>K.O.</th><th>Le quedan</th><th>Daño</th></tr>
     ${tabla.map((p, i) => `<tr class="${p.id === pid ? 'yo' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(p.nombre)}</td><td style="color:${ESPECIES[p.especie].color}">${S.nombreDe(p)}${p.etapa ? ' ★' : ''}</td><td>${p.kos}</td><td>${p.vivos ?? 0} de ${(p.equipo || []).length || 1}</td><td>${Math.round(p.dano)}</td></tr>`).join('')}</table>
     ${yo ? `<div class="monedas" id="premio">Calculando tu premio… ⏳</div>` : ''}

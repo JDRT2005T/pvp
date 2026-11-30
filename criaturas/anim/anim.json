@@ -119,6 +119,166 @@
   ],
   "patas": 1
  },
+ "astral1": {
+  "w": 41,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 3
+ },
+ "astral3": {
+  "w": 68,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 3
+ },
+ "dragon1": {
+  "w": 50,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
+ "dragon3": {
+  "w": 64,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
  "fuego1": {
   "w": 45,
   "h": 44,
@@ -439,6 +599,86 @@
   ],
   "patas": 2
  },
+ "psiquico1": {
+  "w": 33,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
+ "psiquico3": {
+  "w": 65,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
  "rayo1": {
   "w": 35,
   "h": 44,
@@ -718,5 +958,85 @@
    ]
   ],
   "patas": 2
+ },
+ "zorro1": {
+  "w": 37,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
+ "zorro3": {
+  "w": 67,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 3
  }
 }
