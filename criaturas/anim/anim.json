@@ -239,6 +239,86 @@
   ],
   "patas": 3
  },
+ "hielo1": {
+  "w": 38,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 1
+ },
+ "hielo3": {
+  "w": 75,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 5
+ },
  "planta1": {
   "w": 52,
   "h": 44,
@@ -441,6 +521,166 @@
  },
  "rayo3": {
   "w": 72,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
+ "roca1": {
+  "w": 60,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 4
+ },
+ "roca3": {
+  "w": 90,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 4
+ },
+ "sombra1": {
+  "w": 34,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
+ "sombra3": {
+  "w": 78,
   "h": 72,
   "pad": 6,
   "filas": [

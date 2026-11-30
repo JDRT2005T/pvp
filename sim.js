@@ -38,7 +38,7 @@ export const ESPECIES = {
     tipo: 'Fuego', nombres: ['Lagartín', 'Volcalagarto'], sprites: ['fuego1', 'fuego3'], color: '#ff6a2b', color2: '#ffd166', rango: 260,
     vida: 620, vel: 1.03, rol: 'Ataca de lejos',
     formas: [
-      { b: { nombre: 'Ascuas', t: 'proyectil', cd: .55, dano: 20, vel: 640, dura: .6, r: 11 },
+      { b: { nombre: 'Ascuas', t: 'proyectil', cd: .55, dano: 18, vel: 640, dura: .6, r: 11 },
         s1: { nombre: 'Lanzallamas', t: 'haz', mantener: true, cd: 7, dano: 70, largo: 330, ancho: 22, dura: 1.4, quema: [2, 10] },
         s2: { nombre: 'Garra ígnea', t: 'agarre', cd: 7.5, dano: 15, golpes: 3, lanza: 40, largo: 130, quema: [2, 10] },
         def: { nombre: 'BOMBA ÍGNEA', t: 'area', dano: 120, alcance: 380, r: 130, espera: .6, quema: [3, 12] } },
@@ -66,7 +66,7 @@ export const ESPECIES = {
     tipo: 'Planta', nombres: ['Armadi', 'Ceibarmor'], sprites: ['planta1', 'planta3'], color: '#57c25a', color2: '#d8ffb8', rango: 95,
     vida: 770, vel: 1.05, defensa: .95, rol: 'Pelea de cerca',
     formas: [
-      { b: { nombre: 'Arañazo', t: 'dash', corto: true, cd: .48, dano: 34, largo: 105, dura: .14 },
+      { b: { nombre: 'Arañazo', t: 'dash', corto: true, cd: .48, dano: 36, largo: 105, dura: .14 },
         s1: { nombre: 'Látigo enredadera', t: 'gancho', cd: 6, dano: 55, vel: 760, dura: .5, r: 16, aturde: .9 },
         s2: { nombre: 'Rodada', t: 'dash', cd: 6, dano: 62, largo: 300, aturde: .35 },
         def: { nombre: 'TRAMPA DE RAÍCES', t: 'area', dano: 110, alcance: 360, r: 150, espera: .5, aturde: 1.3 } },
@@ -80,14 +80,56 @@ export const ESPECIES = {
     tipo: 'Rayo', nombres: ['Tití', 'Tormentití'], sprites: ['rayo1', 'rayo3'], color: '#ffd21f', color2: '#fff6b0', rango: 240,
     vida: 690, vel: 1.15, rol: 'Rápido y escurridizo',
     formas: [
-      { b: { nombre: 'Chispa', t: 'proyectil', cd: .36, dano: 20, vel: 950, dura: .5, r: 12 },
+      { b: { nombre: 'Chispa', t: 'proyectil', cd: .36, dano: 19, vel: 950, dura: .5, r: 12 },
         s1: { nombre: 'Destello', t: 'blink', cd: 6, largo: 250 },
         s2: { nombre: 'Puños trueno', t: 'rafaga', cd: 6, dano: 30, golpes: 3, largo: 120, dura: .12, aturde: .15 },
         def: { nombre: 'CHISPAZO', t: 'cadena', dano: 90, alcance: 420, max: 3, aturde: .5 } },
-      { b: { nombre: 'Bola eléctrica', t: 'proyectil', cd: .4, dano: 30, vel: 900, dura: .55, r: 15 },
+      { b: { nombre: 'Bola eléctrica', t: 'proyectil', cd: .4, dano: 29, vel: 900, dura: .55, r: 15 },
         s1: { nombre: 'Rayo cargado', t: 'haz', mantener: true, cd: 5.5, dano: 120, largo: 480, ancho: 24, dura: 1.3, aturde: .1 },
         s2: { nombre: 'Destello', t: 'blink', cd: 5, largo: 300 },
         def: { nombre: 'TORMENTA', t: 'cadena', dano: 130, alcance: 560, max: 5, aturde: 1 } },
+    ],
+  },
+  hielo: {
+    tipo: 'Hielo', nombres: ['Nevadito', 'Osonevado'], sprites: ['hielo1', 'hielo3'], color: '#7fd8ff', color2: '#eaf9ff', rango: 110, tienda: true,
+    vida: 840, vel: 1.02, defensa: .88, rol: 'Congela y frena',
+    formas: [
+      { b: { nombre: 'Zarpazo helado', t: 'dash', corto: true, cd: .55, dano: 38, largo: 110, dura: .15, lento: [.5, .3] },
+        s1: { nombre: 'Aliento helado', t: 'haz', mantener: true, cd: 6.5, dano: 72, largo: 300, ancho: 22, dura: 1.3, lento: [1.2, .4] },
+        s2: { nombre: 'Abrazo de oso', t: 'agarre', cd: 7, dano: 17, golpes: 3, lanza: 50, largo: 125 },
+        def: { nombre: 'VENTISCA', t: 'nova', dano: 105, r: 200, espera: .2, aturde: 1.1 } },
+      { b: { nombre: 'Garra glacial', t: 'dash', corto: true, cd: .55, dano: 50, largo: 125, dura: .16, lento: [.6, .35] },
+        s1: { nombre: 'Estacas de hielo', t: 'area', cd: 6, dano: 95, alcance: 340, r: 120, espera: .5, aturde: .7 },
+        s2: { nombre: 'Tobogán glaciar', t: 'dash', cd: 6, dano: 68, largo: 320, aturde: .35, lento: [1, .35] },
+        def: { nombre: 'ERA DE HIELO', t: 'nova', dano: 165, r: 300, espera: .3, aturde: 1.6 } },
+    ],
+  },
+  sombra: {
+    tipo: 'Sombra', nombres: ['Murci', 'Murcinoche'], sprites: ['sombra1', 'sombra3'], color: '#a56bff', color2: '#e3d0ff', rango: 210, tienda: true,
+    vida: 700, vel: 1.12, rol: 'Se esconde y sorprende',
+    formas: [
+      { b: { nombre: 'Onda sónica', t: 'proyectil', cd: .42, dano: 27, vel: 760, dura: .5, r: 13 },
+        s1: { nombre: 'Velo de sombra', t: 'invis', cd: 8, dura: 2.2, vel: 1.35 },
+        s2: { nombre: 'Mordisco vampiro', t: 'agarre', cd: 7, dano: 16, golpes: 3, lanza: 40, largo: 120, roba: .6 },
+        def: { nombre: 'NOCHE ETERNA', t: 'area', dano: 115, alcance: 400, r: 150, espera: .6, lento: [1.5, .45] } },
+      { b: { nombre: 'Eco oscuro', t: 'proyectil', cd: .42, dano: 37, vel: 740, dura: .55, r: 16, lento: [.4, .2] },
+        s1: { nombre: 'Picada nocturna', t: 'salto', cd: 6, dano: 85, alcance: 360, r: 115, dura: .55 },
+        s2: { nombre: 'Velo de sombra', t: 'invis', cd: 7, dura: 2.5, vel: 1.4 },
+        def: { nombre: 'ECLIPSE', t: 'nova', dano: 165, r: 280, espera: .3, aturde: 1.2 } },
+    ],
+  },
+  roca: {
+    tipo: 'Roca', nombres: ['Morroco', 'Morrocón'], sprites: ['roca1', 'roca3'], color: '#c9955a', color2: '#f1dcb8', rango: 100, tienda: true,
+    vida: 830, vel: .94, defensa: .9, rol: 'Muro de piedra',
+    formas: [
+      { b: { nombre: 'Cabezazo de piedra', t: 'dash', corto: true, cd: .62, dano: 41, largo: 105, dura: .15 },
+        s1: { nombre: 'Caparazón', t: 'escudo', cd: 9, escudo: 100, dura: 2.5, refleja: .15 },
+        s2: { nombre: 'Rodada de roca', t: 'dash', cd: 6.5, dano: 68, largo: 320, aturde: .4 },
+        def: { nombre: 'TERREMOTO', t: 'nova', dano: 120, r: 220, espera: .4, aturde: 1.2 } },
+      { b: { nombre: 'Martillo de roca', t: 'dash', corto: true, cd: .62, dano: 48, largo: 120, dura: .16 },
+        s1: { nombre: 'Lanzar peñasco', t: 'proyectil', cd: 5, dano: 85, vel: 520, dura: .8, r: 24, aturde: .5 },
+        s2: { nombre: 'Salto aplastante', t: 'salto', cd: 6.5, dano: 92, alcance: 320, r: 130, dura: .7 },
+        def: { nombre: 'AVALANCHA', t: 'area', dano: 195, alcance: 420, r: 200, espera: .7, aturde: 1 } },
     ],
   },
 };
@@ -423,7 +465,7 @@ export function paso(w, dt, entradas = {}) {
         const dx = Math.cos(p.dir), dy = Math.sin(p.dir), gira = s.gira ? Math.sin(w.t * 18) * .9 : 0;
         o.x = p.x + Math.cos(p.dir + gira) * (p.r + o.r) * .9; o.y = p.y + Math.sin(p.dir + gira) * (p.r + o.r) * .9; o.z = 26 + Math.sin(w.t * 20) * 6;
         o.ef.aturde = Math.max(o.ef.aturde, .25);
-        if (g.tick <= 0 && g.n > 0) { g.tick = .28; g.n--; danar(w, p, o, s.dano || 18, { quema: s.quema }); w.ev.push({ t: 'golpe', x: o.x, y: o.y, e: p.especie, k: g.k, a: Math.round(p.dir * 100) / 100, id: o.id }); }
+        if (g.tick <= 0 && g.n > 0) { g.tick = .28; g.n--; danar(w, p, o, s.dano || 18, { quema: s.quema }); if (s.roba) { p.vida = Math.min(p.max, p.vida + (s.dano || 18) * s.roba * (p.fuerza || 1)); w.ev.push({ t: 'cura', id: p.id }); } w.ev.push({ t: 'golpe', x: o.x, y: o.y, e: p.especie, k: g.k, a: Math.round(p.dir * 100) / 100, id: o.id }); }
         if (g.t <= 0) {   // ¡lo lanza!
           ef.agarra = null; o.ef.agarrado = null; o.z = 0;
           danar(w, p, o, s.lanza || 40, { aturde: .6, empuje: [p.x - dx * 30, p.y - dy * 30, s.estrella ? 60 : 230] });
@@ -455,7 +497,7 @@ export function paso(w, dt, entradas = {}) {
       if (!ef.esquiva) for (const c of cajasVivas(w)) if (dist(p.x, p.y, c.x, c.y) < p.r + CAJA_R + 6 && !ef.golpeados.includes('c' + c.x + c.y)) { ef.golpeados.push('c' + c.x + c.y); golpearCaja(w, c, s.dano || 30); if (ef.dashCorto) ef.dash = 0; }
       if (!ef.esquiva) for (const o of enemigos(w, p)) if (!ef.golpeados.includes(o.id) && dist(p.x, p.y, o.x, o.y) < p.r + o.r + (ef.dashCorto ? 14 : 8)) {
         ef.golpeados.push(o.id);
-        danar(w, p, o, s.dano || 40, { quema: s.quema, aturde: s.aturde, empuje: [p.x - ef.dashX * .01, p.y - ef.dashY * .01, ef.dashCorto ? 40 : 60] });
+        danar(w, p, o, s.dano || 40, { quema: s.quema, aturde: s.aturde, lento: s.lento, empuje: [p.x - ef.dashX * .01, p.y - ef.dashY * .01, ef.dashCorto ? 40 : 60] });
         w.ev.push({ t: 'golpe', x: (p.x + o.x) / 2, y: (p.y + o.y) / 2, e: p.especie, k: ef.dashK, a: Math.round(Math.atan2(ef.dashY, ef.dashX) * 100) / 100, id: o.id });
         if (ef.agarrar && !o.salvaje && !(o.ef.agarra || o.ef.agarrado)) {   // ¡lo agarró!
           ef.dash = 0; ef.agarrar = false; const s2 = ataque(p, ef.dashK) || {};

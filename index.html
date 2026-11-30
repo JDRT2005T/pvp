@@ -351,7 +351,11 @@ function criatura(c, p, x, y, t, op = {}) {
     if (op.brillo && !p.salvaje) { c.globalAlpha = .35 + Math.sin(t * 6) * .15; c.globalCompositeOperation = 'lighter'; c.drawImage(spr.img, -w / 2, -alto, w, alto); }
   }
   else if (p.salvaje) DIBUJO_SALVAJE[p.tipo](c, t, fase);
-  else DIBUJOS[p.especie](c, et ? 2 : 0, t, fase, ESPECIES[p.especie], op.brillo ? ESPECIES[p.especie].color : '#1d1410');
+  else if (DIBUJOS[p.especie]) DIBUJOS[p.especie](c, et ? 2 : 0, t, fase, ESPECIES[p.especie], op.brillo ? ESPECIES[p.especie].color : '#1d1410');
+  else {   // mientras carga el dibujo: una bolita del color de la criatura
+    const E = ESPECIES[p.especie], r = et ? 26 : 18; c.fillStyle = E.color; c.strokeStyle = '#1d1410'; c.lineWidth = 3;
+    c.beginPath(); c.ellipse(0, -r, r * 1.1, r, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(r * .45, -r * 1.15, r * .22, 0, 7); c.fill();
+  }
   c.restore();
 }
 // sprites hechos con IA y pasados a pixel art (criaturas/*.png); si falta alguno se dibuja a mano
@@ -370,7 +374,7 @@ function hojaAnim(nombre) {
   }
   return h.listo ? h : null;
 }
-const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2 rayo3'.split(' ');   // los que ya están hechos
+const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2 rayo3 hielo1 hielo3 sombra1 sombra3 roca1 roca3'.split(' ');   // los que ya están hechos
 function sprite(nombre) {
   let s = SPRITES[nombre];
   if (!s && !HAY.includes(nombre)) {   // mientras llega la final, usa la anterior (más grande); si no hay nada, se dibuja a mano
@@ -873,6 +877,9 @@ function efectos(evs, v) {
       if (e.e === 'fuego') efecto(def ? 'erupcion' : 'explosion', { x: e.x, y: e.y, r: e.r }, def ? 1.4 : .8);
       else if (e.e === 'agua') efecto(def ? 'diluvio' : 'ola', { x: e.x, y: e.y, r: e.r }, def ? 1.4 : .6);
       else if (e.e === 'planta' && !e.crater) efecto('raices', { x: e.x, y: e.y, r: e.r }, def ? 1.2 : .8);
+      else if (e.e === 'hielo') { efecto('estacas', { x: e.x, y: e.y, r: e.r }, def ? 1.3 : .9); if (def) efecto('ola', { x: e.x, y: e.y, r: e.r, c: '#bfefff' }, .8); }
+      else if (e.e === 'sombra') efecto('oscuro', { x: e.x, y: e.y, r: e.r }, def ? 1.3 : .9);
+      else if (e.e === 'roca') { efecto('tierra', { x: e.x, y: e.y, r: e.r }, .8); efecto('estacas', { x: e.x, y: e.y, r: e.r, roca: 1 }, def ? 1.2 : .8); }
       if (e.crater) efecto('tierra', { x: e.x, y: e.y, r: e.r }, .7);
     }
     if (e.t === 'linea' && e.gordo) efecto('rayoCielo', { x: e.x2, y: e.y2 }, .45);
@@ -1085,7 +1092,7 @@ function trazar(pts, z) { ctx.beginPath(); pts.forEach(([x, y], i) => { const [s
 function haz(h, t) {
   if (h.mantener) h.pts = curvaHaz(h);
   if (h.e === 'fuego') return hazFuego(h, t);
-  if (h.e === 'agua') return hazAgua(h, t);
+  if (h.e === 'agua' || h.e === 'hielo') return hazAgua(h, t);
   if (h.e === 'rayo' && h.pts) return hazRayo(h, t);
   const E = ESPECIES[h.e], [x1, y1] = P(h.x1, h.y1, 20), [x2, y2] = P(h.x2, h.y2, 20), k = Math.min(1, h.dura / .15, (h.total - h.dura) / .08 + .3);
   const ancho = h.ancho * (0.85 + Math.sin(t * 40) * .15) * k;
@@ -1134,7 +1141,7 @@ function hazFuego(h, t) {
 function hazAgua(h, t) {
   if (h.pts) {   // chorro curvo con espuma
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (const [w, c] of [[h.ancho * 1.5, '#1f6fd0aa'], [h.ancho, '#3fa7ff'], [h.ancho * .45, '#bfe6ff']]) { ctx.strokeStyle = c; ctx.lineWidth = w * (.9 + Math.sin(t * 30) * .1); trazar(h.pts, 20); ctx.stroke(); }
+    for (const [w, c] of (h.e === 'hielo' ? [[h.ancho * 1.5, '#7fd8ff88'], [h.ancho, '#bfefff'], [h.ancho * .45, '#ffffff']] : [[h.ancho * 1.5, '#1f6fd0aa'], [h.ancho, '#3fa7ff'], [h.ancho * .45, '#bfe6ff']])) { ctx.strokeStyle = c; ctx.lineWidth = w * (.9 + Math.sin(t * 30) * .1); trazar(h.pts, 20); ctx.stroke(); }
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([6, 16]); ctx.lineDashOffset = -t * 300; trazar(h.pts, 22); ctx.stroke(); ctx.setLineDash([]);
     const [ex, ey] = h.pts[h.pts.length - 1]; for (let i = 0; i < 3; i++) particula(ex, ey, 20, Math.random() < .5 ? '#bfe6ff' : '#ffffff', 1, 160, .35, 3);
     if (h.choque) choqueRayo(h);
@@ -1228,7 +1235,7 @@ function dibujarEfectos(v, t, piso) {
       }
       case 'ola': {   // ola de agua: anillo que crece con espuma
         const [x, y] = P(f.x, f.y), r = f.r * (.3 + k * .8);
-        ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#3fa7ff'; ctx.lineWidth = 10 * (1 - k) + 3; ctx.beginPath(); ctx.ellipse(x, y, r, r * K, 0, 0, 7); ctx.stroke();
+        ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.c || '#3fa7ff'; ctx.lineWidth = 10 * (1 - k) + 3; ctx.beginPath(); ctx.ellipse(x, y, r, r * K, 0, 0, 7); ctx.stroke();
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.ellipse(x, y - 4, r, r * K, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
         break;
       }
@@ -1245,6 +1252,23 @@ function dibujarEfectos(v, t, piso) {
           ctx.fillStyle = j % 3 ? '#6b4526' : '#3f9a3e'; ctx.beginPath(); ctx.moveTo(bx - 5, by); ctx.lineTo(bx + (rnd() - .5) * 6, by - h); ctx.lineTo(bx + 5, by); ctx.closePath(); ctx.fill();
           ctx.strokeStyle = '#2a1808'; ctx.lineWidth = 1.5; ctx.stroke();
         }
+        break;
+      }
+      case 'estacas': {   // hielo (o roca): púas que salen del piso, brillan y se quiebran
+        const [x, y] = P(f.x, f.y), sube = k < .25 ? k / .25 : 1 - (k - .25) / .75;
+        for (let j = 0; j < 12; j++) {
+          const a = rnd() * 7, d = f.r * (.15 + rnd() * .8), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d * K, h = (18 + rnd() * 34) * sube, an = 6 + rnd() * 5;
+          ctx.fillStyle = f.roca ? (j % 2 ? '#8a6a44' : '#b08a5a') : (j % 2 ? '#bfefff' : '#7fd8ff'); ctx.beginPath(); ctx.moveTo(bx - an, by); ctx.lineTo(bx + (rnd() - .5) * 5, by - h); ctx.lineTo(bx + an, by); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = f.roca ? '#3a2816' : '#2a6a8a'; ctx.lineWidth = 1.5; ctx.stroke();
+          if (!f.roca) { ctx.fillStyle = '#ffffffcc'; ctx.fillRect(bx - 1, by - h * .8, 2, h * .5); }
+        }
+        break;
+      }
+      case 'oscuro': {   // sombra: una cúpula morada que se cierra y se va
+        const [x, y] = P(f.x, f.y), r = f.r * (k < .3 ? .4 + k * 2 : 1);
+        ctx.globalAlpha = .55 * (1 - k); const g = ctx.createRadialGradient(x, y - 10, 4, x, y - 10, r); g.addColorStop(0, '#1a0830'); g.addColorStop(.7, '#4a1f8acc'); g.addColorStop(1, '#a56bff00');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - 10, r, r * .75, 0, 0, 7); ctx.fill();
+        ctx.globalAlpha = 1 - k; for (let j = 0; j < 10; j++) { const a = rnd() * 7 + k * 3, d = r * (.4 + rnd() * .6); ctx.fillStyle = j % 2 ? '#e3d0ff' : '#a56bff'; ctx.fillRect(x + Math.cos(a) * d - 2, y - 10 + Math.sin(a) * d * .6 - k * 30, 4, 4); }
         break;
       }
       case 'tierra': {   // salir de bajo tierra: terrones volando
@@ -1584,7 +1608,7 @@ $('btnLogin').onclick = async () => {
 let inicialSel = null;
 function mostrarInicial() {
   mostrar('inicial');
-  $('inicialLista').innerHTML = ESPS.map(e => `<div class="esp${inicialSel === e ? ' sel' : ''}" data-e="${e}" style="color:${ESPECIES[e].color}"><canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
+  $('inicialLista').innerHTML = ESPS.filter(e => !ESPECIES[e].tienda).map(e => `<div class="esp${inicialSel === e ? ' sel' : ''}" data-e="${e}" style="color:${ESPECIES[e].color}"><canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
 }
 $('inicialLista').onclick = e => {
   const d = e.target.closest('.esp'); if (!d) return; inicialSel = d.dataset.e; mostrarInicial();
