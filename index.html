@@ -362,7 +362,10 @@ function criatura(c, p, x, y, t, op = {}) {
     const sem = (p.x || 0) * .013 + (p.id ? p.id.length : 0), corre = Math.min(1, mov);
     const resp = Math.sin(t * 2.6 + sem) * .03 * (1 - corre);
     const rebote = Math.abs(Math.sin(t * 9 + sem)) * 2.2 * corre;
-    c.translate(0, -rebote); c.scale(mira * esc * (1 - resp * .6), esc * (1 + resp));
+    const estira = Math.max(0, op.golpe || 0);   // al atacar: se lanza hacia adelante y vuelve (op.golpe ya sube y baja)
+    const duele = Math.max(0, op.flash || 0);   // le pegaron: se echa para atrás
+    c.translate(mira * (estira * 8 - duele * 6), -rebote); c.rotate(mira * (estira * .05 - duele * .12));
+    c.scale(mira * esc * (1 - resp * .6) * (1 + estira * .14), esc * (1 + resp) * (1 - estira * .08));
     c.imageSmoothingEnabled = false;
     const sx = col * m.w, sy = fila * m.h, dx = -m.w / 2, dy = -(m.h - m.pad);
     const onda = { amp: .5 + corre * 1.3 + (op.golpe > 0 ? 1.2 : 0), fase: t * (3 + corre * 5) + sem, ladeo: corre * .1 + (op.golpe > 0 ? .06 : 0) };
@@ -1253,7 +1256,23 @@ function hazRayo(h, t) {   // rayo eléctrico curvo y en zigzag
   ctx.globalCompositeOperation = 'source-over';
   const [ex, ey] = h.pts[h.pts.length - 1]; particula(ex, ey, 20, '#fff6b0', 2, 180, .25, 3);
 }
+function lenguas(h, t) {   // llamas en forma de gota que titilan dentro del cono, y chispas que saltan
+  const pts = h.pts || [[h.x1, h.y1], [h.x2, h.y2]], n = pts.length - 1;
+  const at = i => { if (n === 1) return [pts[0][0] + (pts[1][0] - pts[0][0]) * i, pts[0][1] + (pts[1][1] - pts[0][1]) * i]; const j = Math.min(n - 1, Math.floor(i * n)), f = i * n - j; return [pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f]; };
+  const [ax, ay] = at(0), [bx, by] = at(1), L = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / L, dy = (by - ay) / L;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 16; k++) {
+    const q = ((k * .618 + t * 2.2) % 1), [x, y] = at(q), ab = (Math.sin(k * 7.3 + t * 9) * .5) * h.ancho * (.4 + q * 1.4);
+    const [sx, sy] = P(x - dy * ab, y + dx * ab, 22 + q * 8), tam = (4 + q * h.ancho * .5) * (.8 + Math.sin(t * 30 + k) * .2);
+    ctx.fillStyle = q < .3 ? '#fffbe0' : q < .65 ? '#ffc23a' : '#ff6a1a'; ctx.globalAlpha = .85 * (1 - q * .5);
+    ctx.beginPath(); ctx.moveTo(sx, sy - tam * 1.8); ctx.quadraticCurveTo(sx + tam, sy - tam * .2, sx, sy + tam * .6); ctx.quadraticCurveTo(sx - tam, sy - tam * .2, sx, sy - tam * 1.8); ctx.fill();
+  }
+  ctx.restore();
+  if (Math.random() < .6) { const q = Math.random(), [x, y] = at(q); parts.push({ x, y, z: 24, vx: -dy * (Math.random() - .5) * 220 + dx * 60, vy: dx * (Math.random() - .5) * 220 + dy * 60, vz: 80 + Math.random() * 80, vida: .5, max: .5, color: Math.random() < .5 ? '#ffd166' : '#ff8a1f', tam: 3 }); }
+  if (Math.random() < .12) { const [x, y] = at(.5 + Math.random() * .5); marca(x, y, 'quemado', 14 + Math.random() * 10); }
+}
 function hazFuego(h, t) {
+  lenguas(h, t);
   if (h.pts) {   // cono de fuego curvo: bolas de llama sobre la curva, más grandes al final
     ctx.globalCompositeOperation = 'lighter';
     const P2 = h.pts, n = P2.length - 1;
