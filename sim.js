@@ -20,7 +20,8 @@ export const STAMINA = { max: 100, dash: 30, recupera: 30, espera: .6, largo: 19
 const RADIO = 24, VEL = 205, CAJA_VIDA = 90, CAJA_R = 22;
 const nuevasCajas = () => MAPA.cajas.map(([x, y]) => ({ x, y, vida: CAJA_VIDA, listo: 0 }));
 export const RONDAS_GANAR = 3, ENTRE_RONDAS = 3;   // gana el duelo el primero que gane 3 rondas
-export const DURACION = 180, KOS_GANAR = 10, NIVEL_MAX = 9;
+export const VIDA_X = 1.35;   // más vida a todas: las peleas duran más
+export const DURACION = 210, KOS_GANAR = 10, NIVEL_MAX = 9;
 // 3 barras: vida, especial (llena = ataque especial) y evolución (llena = evoluciona a la forma grande)
 export const ESPECIAL = { pega: .045, recibe: .025, solo: .45 };        // cuánto sube la barra especial
 export const EVO = { pega: .045, pegaSalvaje: .02, ko: 30, salvajeChico: 12, salvajeGrande: 35, ayuda: 5, solo: .4, pierde: .3 };
@@ -259,7 +260,7 @@ export function ataque(p, k) {
 }
 function stats(p) {
   const E = ESPECIES[p.especie], m = {}, et = etapa(p);   // sin mejoras: todos iguales, gana el que juegue mejor
-  p.max = Math.round(E.vida * (et ? 1.6 : 1) * (1 + .05 * (m.v || 0)));
+  p.max = Math.round(E.vida * VIDA_X * (et ? 1.6 : 1));
   p.fuerza = (et ? 1.35 : 1) * (E.dano || 1);   // E.dano: ajuste fino del balance de cada criatura
   p.r = RADIO * (et ? 1.3 : 1);
   p.nivel = et + 1;   // para mostrar "forma 1 / forma 2"
@@ -297,9 +298,12 @@ function reiniciar(p) {
   stats(p);
 }
 // sale la siguiente criatura del equipo (la anterior cayó)
+const guardarProg = p => { (p.prog ||= {})[p.especie] = { evo: p.evo || 0, etapa: p.etapa || 0, def: p.def || 0 }; };
+const cargarProg = p => { const g = p.prog?.[p.especie]; if (g) Object.assign(p, g); stats(p); };
 function siguienteCriatura(p) {
+  guardarProg(p);
   p.idx++; p.especie = p.equipo[p.idx]; if (p.mejs?.[p.especie]) p.mej = p.mejs[p.especie];
-  Object.assign(p, { etapa: 0, evo: 0, def: 0, sta: STAMINA.max, siguiente: false }); stats(p);
+  Object.assign(p, { etapa: 0, evo: 0, def: 0, sta: STAMINA.max, siguiente: false }); cargarProg(p);
 }
 const jugadores = w => Object.values(w.jug).filter(p => !p.salvaje);
 function renacer(w, p) {
@@ -315,7 +319,7 @@ export function empezar(w) {
   // duelo parejo: si uno tiene menos criaturas, los dos pelean con la misma cantidad
   const n = Math.min(w.porLado || 3, ...jugadores(w).map(p => (p.equipo || [p.especie]).length));   // los que escogieron en la sala (o menos si alguien no tiene tantas)
   for (const p of jugadores(w)) if (p.equipo) p.equipo = p.equipo.slice(0, n);
-  for (const p of jugadores(w)) { reiniciar(p); p.muerto = 0; renacer(w, p); w.marcador[p.id] = 0; }
+  for (const p of jugadores(w)) { p.prog = {}; reiniciar(p); p.muerto = 0; renacer(w, p); w.marcador[p.id] = 0; }
   for (const p of jugadores(w)) w.ev.push({ t: 'lanza', id: p.id, lado: p.lado, intro: 1 });
 }
 // otra ronda: todos vuelven a salir con su equipo completo (los K.O. y el daño se siguen sumando)
@@ -323,7 +327,7 @@ function nuevaRonda(w) {
   w.set++; w.ganaRonda = null;
   w.fase = 'cuenta'; w.cuenta = 3; w.fin = DURACION; w.proy = []; w.areas = []; w.haces = []; w.trampas = [];
   for (const p of jugadores(w)) {
-    const { kos, muertes, dano, defVeces } = p; reiniciar(p); Object.assign(p, { kos, muertes, dano, defVeces });
+    guardarProg(p); const { kos, muertes, dano, defVeces } = p; reiniciar(p); Object.assign(p, { kos, muertes, dano, defVeces }); cargarProg(p);   // la especial y la evolución NO se reinician
     p.muerto = 0; renacer(w, p); w.ev.push({ t: 'lanza', id: p.id, lado: p.lado, intro: 1 });
   }
 }
