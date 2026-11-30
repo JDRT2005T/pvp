@@ -279,6 +279,86 @@
   ],
   "patas": 2
  },
+ "espina1": {
+  "w": 48,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 3
+ },
+ "espina3": {
+  "w": 73,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 3
+ },
  "fuego1": {
   "w": 45,
   "h": 44,
@@ -921,6 +1001,86 @@
  },
  "sombra3": {
   "w": 78,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
+ "vapor1": {
+  "w": 36,
+  "h": 44,
+  "pad": 3,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
+ },
+ "vapor3": {
+  "w": 73,
   "h": 72,
   "pad": 6,
   "filas": [

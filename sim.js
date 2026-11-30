@@ -42,7 +42,7 @@ export const RAREZAS = {
 };
 export const ESPECIES = {
   fuego: {
-    dano: 1.11, tipo: 'Fuego', nombres: ['Lagartín', 'Volcalagarto'], sprites: ['fuego1', 'fuego3'], color: '#ff6a2b', color2: '#ffd166', rango: 260,
+    dano: 1.15, tipo: 'Fuego', nombres: ['Lagartín', 'Volcalagarto'], sprites: ['fuego1', 'fuego3'], color: '#ff6a2b', color2: '#ffd166', rango: 260,
     vida: 620, vel: 1.03, rol: 'Ataca de lejos',
     formas: [
       { b: { nombre: 'Ascuas', t: 'proyectil', cd: .55, dano: 18, vel: 640, dura: .6, r: 11 },
@@ -56,7 +56,7 @@ export const ESPECIES = {
     ],
   },
   agua: {
-    dano: 0.94, tipo: 'Agua', nombres: ['Chigüi', 'Diluvión'], sprites: ['agua1', 'agua3'], color: '#3fa7ff', color2: '#bfe6ff', rango: 105,
+    dano: .9, tipo: 'Agua', nombres: ['Chigüi', 'Diluvión'], sprites: ['agua1', 'agua3'], color: '#3fa7ff', color2: '#bfe6ff', rango: 105,
     vida: 860, vel: 1.02, defensa: .85, rol: 'Aguanta mucho',
     formas: [
       { b: { nombre: 'Cabezazo', t: 'dash', corto: true, cd: .55, dano: 40, largo: 115, dura: .16 },
@@ -168,7 +168,7 @@ export const ESPECIES = {
     ],
   },
   zorro: {
-    dano: 1.08, tipo: 'Fuego/Rayo', tipos: ['fuego', 'rayo'], nombres: ['Zorrichispa', 'Volcazorro'], sprites: ['zorro1', 'zorro3'], color: '#ff8a1f', color2: '#ffe066', rango: 220, tienda: true, rareza: 'epica',
+    dano: 1.14, tipo: 'Fuego/Rayo', tipos: ['fuego', 'rayo'], nombres: ['Zorrichispa', 'Volcazorro'], sprites: ['zorro1', 'zorro3'], color: '#ff8a1f', color2: '#ffe066', rango: 220, tienda: true, rareza: 'epica',
     vida: 670, vel: 1.12, rol: 'Combina fuego y rayo',
     formas: [
       { b: { nombre: 'Chispa ígnea', t: 'proyectil', cd: .42, dano: 22, vel: 860, dura: .5, r: 13, e: 'rayo' },
@@ -182,7 +182,7 @@ export const ESPECIES = {
     ],
   },
   astral: {
-    dano: 0.84, tipo: 'Dragón/Psíquico', tipos: ['dragon', 'psiquico'], nombres: ['Astrin', 'Astralón'], sprites: ['astral1', 'astral3'], color: '#9d7bff', color2: '#ffc6ef', rango: 200, tienda: true, rareza: 'legendaria',
+    dano: .88, tipo: 'Dragón/Psíquico', tipos: ['dragon', 'psiquico'], nombres: ['Astrin', 'Astralón'], sprites: ['astral1', 'astral3'], color: '#9d7bff', color2: '#ffc6ef', rango: 200, tienda: true, rareza: 'legendaria',
     vida: 690, vel: 1.04, defensa: .95, rol: 'Poder de las estrellas',
     formas: [
       { b: { nombre: 'Polvo estelar', t: 'proyectil', cd: .45, dano: 25, vel: 800, dura: .5, r: 14, e: 'psiquico' },
@@ -195,8 +195,51 @@ export const ESPECIES = {
         def: { nombre: 'SUPERNOVA', t: 'nova', dano: 175, r: 310, espera: .4, aturde: 1.3, e: 'dragon' } },
     ],
   },
+  vapor: {
+    dano: 1, tipo: 'Agua/Fuego', tipos: ['agua', 'fuego'], nombres: ['Vaporín', 'Calderón'], sprites: ['vapor1', 'vapor3'], color: '#ff8f6b', color2: '#cfeaff', rango: 200, tienda: true, rareza: 'epica',
+    vida: 760, vel: 1.02, defensa: .92, rol: 'Agua hirviendo',
+    formas: [
+      { b: { nombre: 'Gota hirviendo', t: 'proyectil', cd: .45, dano: 22, vel: 760, dura: .5, r: 13, quema: [1, 5], e: 'agua' },
+        s1: { nombre: 'Chorro de vapor', t: 'haz', mantener: true, cd: 6.5, dano: 60, largo: 300, ancho: 22, dura: 1.3, quema: [2, 7], lento: [.8, .2], e: 'agua' },
+        s2: { nombre: 'Charco hirviendo', t: 'trampa', cd: 7, alcance: 340, r: 66, dura: 9, atrapa: 1.4, dano: 55, quema: [2, 8], e: 'fuego' },
+        def: { nombre: 'GÉISER', t: 'nova', dano: 110, r: 210, espera: .3, vuela: 1.2, e: 'agua' } },
+      { b: { nombre: 'Bola de vapor', t: 'proyectil', cd: .45, dano: 31, vel: 740, dura: .55, r: 16, quema: [1.5, 6], e: 'fuego' },
+        s1: { nombre: 'Cañón hirviendo', t: 'haz', mantener: true, cd: 6, dano: 112, largo: 440, ancho: 30, dura: 1.5, quema: [2, 8], e: 'agua' },
+        s2: { nombre: 'Abrazo hirviendo', t: 'agarre', cd: 7, dano: 18, golpes: 3, lanza: 50, largo: 125, quema: [2, 10], e: 'fuego' },
+        def: { nombre: 'ERUPCIÓN DE VAPOR', t: 'area', dano: 190, alcance: 460, r: 200, espera: .8, vuela: 1.3, quema: [3, 12], e: 'fuego' } },
+    ],
+  },
+  espina: {
+    dano: 1.06, tipo: 'Planta/Sombra', tipos: ['planta', 'sombra'], nombres: ['Espinoche', 'Zarzamorte'], sprites: ['espina1', 'espina3'], color: '#7b4fd0', color2: '#c8f5a0', rango: 120, tienda: true, rareza: 'epica',
+    vida: 800, vel: 1.06, defensa: .94, rol: 'Atrapa con espinas',
+    formas: [
+      { b: { nombre: 'Arañazo espinoso', t: 'dash', corto: true, cd: .5, dano: 36, largo: 110, dura: .15, e: 'planta' },
+        s1: { nombre: 'Látigo sombrío', t: 'gancho', cd: 6.5, dano: 52, vel: 760, dura: .5, r: 16, aturde: .8, e: 'planta' },
+        s2: { nombre: 'Raíces sombrías', t: 'area', cd: 6.5, dano: 60, alcance: 320, r: 90, espera: .45, aturde: .9, e: 'sombra' },
+        def: { nombre: 'JARDÍN OSCURO', t: 'area', dano: 115, alcance: 400, r: 160, espera: .55, aturde: 1.2, e: 'sombra' } },
+      { b: { nombre: 'Zarpa de espinas', t: 'dash', corto: true, cd: .52, dano: 48, largo: 125, dura: .16, e: 'planta' },
+        s1: { nombre: 'Enredadera trampa', t: 'trampa', cd: 7, alcance: 360, r: 72, dura: 9, atrapa: 1.8, dano: 68, e: 'planta' },
+        s2: { nombre: 'Mordisco de rosa', t: 'agarre', cd: 7, dano: 18, golpes: 3, lanza: 50, largo: 125, roba: .5, e: 'sombra' },
+        def: { nombre: 'ROSA DE LA NOCHE', t: 'nova', dano: 170, r: 290, espera: .35, aturde: 1.3, e: 'sombra' } },
+    ],
+  },
 };
 export const rarezaDe = esp => RAREZAS[ESPECIES[esp]?.rareza || 'comun'];
+// tipos (cada criatura tiene 1 o 2)
+export const TIPOS = {
+  fuego: { nombre: 'Fuego', icono: '🔥', color: '#ff6a2b' }, agua: { nombre: 'Agua', icono: '💧', color: '#3fa7ff' }, planta: { nombre: 'Planta', icono: '🌿', color: '#57c25a' },
+  rayo: { nombre: 'Rayo', icono: '⚡', color: '#ffd21f' }, hielo: { nombre: 'Hielo', icono: '🧊', color: '#7fd8ff' }, sombra: { nombre: 'Sombra', icono: '🌑', color: '#a56bff' },
+  roca: { nombre: 'Roca', icono: '🪨', color: '#c9955a' }, psiquico: { nombre: 'Psíquico', icono: '🔮', color: '#ff6fd0' }, dragon: { nombre: 'Dragón', icono: '🐉', color: '#4f7dff' },
+};
+export const tiposDe = esp => ESPECIES[esp]?.tipos || [esp];
+// fusiones: si tienes las dos, las mezclas y sale la combinada (no pierdes las que mezclas)
+export const COSTO_FUSION = 100;
+export const FUSIONES = [
+  { a: 'agua', b: 'fuego', da: 'vapor' },
+  { a: 'fuego', b: 'rayo', da: 'zorro' },
+  { a: 'planta', b: 'sombra', da: 'espina' },
+  { a: 'dragon', b: 'psiquico', da: 'astral' },
+];
 export const MEJORAS = {
   v: { nombre: 'Vida', texto: '+5% vida', max: 5 },
   d: { nombre: 'Daño', texto: '+4% daño', max: 5 },

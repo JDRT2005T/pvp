@@ -89,6 +89,14 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 .esp .orden{position:absolute;top:4px;left:6px;width:22px;height:22px;border-radius:50%;background:#ffd24a;color:#3a2600;font:400 15px/22px 'Lilita One';text-align:center;box-shadow:0 2px 0 #9a6a00}
 .esp{position:relative}
 .esp.bloqueada canvas{filter:brightness(.25) saturate(0)}
+.tipo{display:inline-block;font:900 10px/1 Nunito;padding:2px 5px;border-radius:6px;margin:1px;color:#fff;text-shadow:0 1px 1px #0008;white-space:nowrap}
+.pnom .tipo{font-size:9px;padding:1px 3px;margin-left:3px;vertical-align:middle}
+#fusiones .receta{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:4px;background:#ffffff0d;border:1px solid #ffffff1a;border-radius:14px;padding:6px;margin:6px 0;text-align:center}
+#fusiones .receta canvas{width:66px;height:56px;display:block;margin:0 auto}
+#fusiones .receta b{display:block;font:400 14px 'Lilita One',cursive}
+#fusiones .receta .falta canvas{filter:brightness(.3) saturate(0)}
+#fusiones .signo{font:400 22px 'Lilita One',cursive;color:#ffd24a}
+#fusiones .receta .btn{grid-column:1/-1;margin-top:4px;padding:8px}
 .esp .rareza{position:absolute;top:4px;right:6px;font:900 9px/1 Nunito;padding:2px 5px;border-radius:6px;background:#0008;font-style:normal;letter-spacing:.3px}
 .esp.r-rara{box-shadow:inset 0 0 0 1px #4fb3ff66}.esp.r-epica{box-shadow:inset 0 0 14px #c46bff55}.esp.r-legendaria{box-shadow:inset 0 0 18px #ffc53177;animation:brillaLeg 2.4s ease-in-out infinite}
 @keyframes brillaLeg{50%{box-shadow:inset 0 0 26px #ffc531aa}}
@@ -178,10 +186,17 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
   <div class="evos" id="evos"></div>
   <div class="ataques" id="ataques"></div>
   <div class="fila"><button class="btn prin" id="btnEntrar">⚔️ Entrar a la sala</button></div>
-  <div class="fila"><button class="btn" id="btnPractica">🤖 Practicar con bots</button></div>
+  <div class="fila"><button class="btn" id="btnPractica">🤖 Practicar con bots</button><button class="btn oro" id="btnFusiones">🧪 Fusiones</button></div>
   <div class="pie">En el grupo escriban <b>!pvp</b> para que el bot mande una sala nueva · Criaturas originales del grupo</div>
 </div></div>
 
+<div id="fusiones" class="capa oculto"><div class="tarjeta">
+  <h2>🧪 FUSIONES</h2>
+  <div class="monedas" id="fMonedas"></div>
+  <p style="margin:2px 0 6px;color:var(--suave);font-size:13px">Si tienes las dos criaturas, las mezclas y te sale la combinada (no pierdes las que mezclas). Cuesta 🪙 <span id="fCosto"></span></p>
+  <div id="listaFus"></div>
+  <div class="fila"><button class="btn" id="btnVolverFus">Volver</button></div>
+</div></div>
 <div id="mejoras" class="capa oculto"><div class="tarjeta">
   <h2>⬆️ MEJORAS</h2>
   <div class="monedas"><span id="jMonedas"></span></div>
@@ -379,7 +394,7 @@ function hojaAnim(nombre) {
   }
   return h.listo ? h : null;
 }
-const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2 rayo3 hielo1 hielo3 sombra1 sombra3 roca1 roca3 psiquico1 psiquico3 dragon1 dragon3 zorro1 zorro3 astral1 astral3'.split(' ');   // los que ya están hechos
+const HAY = 'vapor1 vapor3 espina1 espina3 fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2 rayo3 hielo1 hielo3 sombra1 sombra3 roca1 roca3 psiquico1 psiquico3 dragon1 dragon3 zorro1 zorro3 astral1 astral3'.split(' ');   // los que ya están hechos
 function sprite(nombre) {
   let s = SPRITES[nombre];
   if (!s && !HAY.includes(nombre)) {   // mientras llega la final, usa la anterior (más grande); si no hay nada, se dibuja a mano
@@ -400,14 +415,17 @@ function sprite(nombre) {
 }
 
 // ---------- menú ----------
+const tiposHTML = esp => S.tiposDe(esp).map(t => `<span class="tipo" style="background:${S.TIPOS[t].color}">${S.TIPOS[t].icono} ${S.TIPOS[t].nombre}</span>`).join('');
+const tiposIconos = esp => S.tiposDe(esp).map(t => `<span class="tipo" style="background:${S.TIPOS[t].color}">${S.TIPOS[t].icono}</span>`).join('');
 function pintarMenu() {
   $('mMonedas').textContent = `🪙 ${perfil.monedas}`; $('mNivel').textContent = `⭐ Entrenador nivel ${nivelCuenta()}`;
   $('inpNombre').value = perfil.nombre;
   $('subMenu').textContent = (sala ? 'Duelo 1 contra 1 · ' : 'Abre el link del bot (!pvp) o practica · ') + 'toca tus criaturas para armar el equipo (hasta 3, en orden de salida)';
   const mias = perfil.criaturas || ESPS;
-  $('especies').innerHTML = ESPS.map(e => `<div class="esp r-${ESPECIES[e].rareza || 'comun'}${perfil.equipo.includes(e) ? ' sel' : ''}${mias.includes(e) ? '' : ' bloqueada'}" data-e="${e}" style="color:${ESPECIES[e].color}">${perfil.equipo.includes(e) ? `<i class="orden">${perfil.equipo.indexOf(e) + 1}</i>` : ''}<i class="rareza" style="color:${S.rarezaDe(e).color}">${S.rarezaDe(e).nombre.toUpperCase()}</i>${mias.includes(e) ? '' : `<i class="candado">🔒 🪙 ${S.rarezaDe(e).precio}</i>`}<canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${ESPECIES[e].tipo} · ${ESPECIES[e].rol}</small></div>`).join('');
+  $('especies').innerHTML = ESPS.map(e => `<div class="esp r-${ESPECIES[e].rareza || 'comun'}${perfil.equipo.includes(e) ? ' sel' : ''}${mias.includes(e) ? '' : ' bloqueada'}" data-e="${e}" style="color:${ESPECIES[e].color}">${perfil.equipo.includes(e) ? `<i class="orden">${perfil.equipo.indexOf(e) + 1}</i>` : ''}<i class="rareza" style="color:${S.rarezaDe(e).color}">${S.rarezaDe(e).nombre.toUpperCase()}</i>${mias.includes(e) ? '' : `<i class="candado">🔒 🪙 ${S.rarezaDe(e).precio}</i>`}<canvas data-e="${e}" data-et="0" width="168" height="144"></canvas><b>${ESPECIES[e].nombres[0]}</b><small>${tiposHTML(e)}<br>${ESPECIES[e].rol}</small></div>`).join('');
   const E = ESPECIES[perfil.especie];
   $('evos').innerHTML = E.nombres.map((n, i) => `${i ? '<div class="flecha">✨➜</div>' : ''}<div class="evo"><canvas data-e="${perfil.especie}" data-et="${i}" width="192" height="160"></canvas>${n}<br><span>${i ? 'al llenar la barra' : 'Empieza'}</span></div>`).join('');
+  $('evos').insertAdjacentHTML('beforeend', `<div style="width:100%;text-align:center;margin-top:4px">${tiposHTML(perfil.especie)}</div>`);
   const lista = f => `${f.b.nombre}, ${f.s1.nombre}, ${f.s2.nombre} · especial <b style="color:${E.color}">${f.def.nombre}</b>`;
   $('ataques').innerHTML = `<b>${E.nombres[0]}:</b> ${lista(E.formas[0])}<br><b>${E.nombres[1]}:</b> ${lista(E.formas[1])}<br><span style="color:var(--suave)">❤️ vida · ⚡ especial (se llena peleando) · ✨ evolución (llénala y te transformas con otros ataques)</span>`;
   $('btnEntrar').classList.toggle('oculto', !sala);
@@ -444,6 +462,27 @@ let tNombre; $('inpNombre').oninput = () => { perfil.nombre = $('inpNombre').val
 const listoNombre = () => { if (!cuenta) { mostrarLogin(); return false; } if (!perfil.equipo.length) { aviso('Escoge al menos 1 criatura para tu equipo'); return false; } if (perfil.nombre) return true; aviso('Escribe tu nombre primero'); $('inpNombre').focus(); return false; };
 $('btnEntrar').onclick = () => listoNombre() && entrar(false);
 $('btnPractica').onclick = () => listoNombre() && entrar(true);
+// ---------- fusiones ----------
+function pintarFusiones() {
+  const mias = perfil.criaturas || ESPS;
+  $('fMonedas').textContent = `🪙 ${perfil.monedas}`; $('fCosto').textContent = S.COSTO_FUSION;
+  const ficha = (e, tiene) => `<div class="${tiene ? '' : 'falta'}"><canvas data-e="${e}" data-et="0" width="132" height="112"></canvas><b style="color:${ESPECIES[e].color}">${ESPECIES[e].nombres[0]}</b>${tiposHTML(e)}</div>`;
+  $('listaFus').innerHTML = S.FUSIONES.map((f, i) => {
+    const ta = mias.includes(f.a), tb = mias.includes(f.b), ya = mias.includes(f.da);
+    const btn = ya ? `<button class="btn" disabled>✅ Ya la tienes</button>` : ta && tb ? `<button class="btn prin" data-fus="${i}">🧪 Fusionar (🪙 ${S.COSTO_FUSION})</button>` : `<button class="btn" disabled>Te falta ${[!ta && ESPECIES[f.a].nombres[0], !tb && ESPECIES[f.b].nombres[0]].filter(Boolean).join(' y ')}</button>`;
+    return `<div class="receta">${ficha(f.a, ta)}<span class="signo">+</span>${ficha(f.b, tb)}<span class="signo">=</span>${ficha(f.da, ya)}${btn}</div>`;
+  }).join('');
+}
+$('btnFusiones').onclick = () => { $('menu').classList.add('oculto'); $('fusiones').classList.remove('oculto'); pintarFusiones(); };
+$('btnVolverFus').onclick = () => { $('fusiones').classList.add('oculto'); $('menu').classList.remove('oculto'); pintarMenu(); };
+$('listaFus').onclick = async e => {
+  const b = e.target.closest('[data-fus]'); if (!b) return; const f = S.FUSIONES[+b.dataset.fus];
+  if (perfil.monedas < S.COSTO_FUSION) { aviso(`🔒 Te faltan ${S.COSTO_FUSION - perfil.monedas} monedas para fusionar. ¡Gana duelos!`); return; }
+  b.disabled = true; b.textContent = '🧪 Mezclando…';
+  const r = await rpcCuenta('pvp_fusionar', { p_a: f.a, p_b: f.b });
+  if (r) { aviso(`🧪 ¡${ESPECIES[f.a].nombres[0]} + ${ESPECIES[f.b].nombres[0]} = ${ESPECIES[f.da].nombres[0]}!`); avisarCambioEquipo(); }
+  pintarFusiones();
+};
 let tabMej = perfil.especie;
 function pintarMejoras() {
   $('jMonedas').textContent = `🪙 ${perfil.monedas}`;
@@ -1471,7 +1510,7 @@ function panelDuelo(n, p, v) {
   if (panelCache[n] !== clave) {
     panelCache[n] = clave;
     el.classList.toggle('yo', p.id === pid);
-    el.innerHTML = `<img class="retrato" src="${retratoDe(p)}"><div class="pnom" style="color:${E.color}">${S.nombreDe(p)}${p.etapa ? ' ★' : ''}<small>${esc(p.nombre)}</small></div>
+    el.innerHTML = `<img class="retrato" src="${retratoDe(p)}"><div class="pnom" style="color:${E.color}">${S.nombreDe(p)}${p.etapa ? ' ★' : ''}${tiposIconos(p.especie)}<small>${esc(p.nombre)}</small></div>
       <div class="pb vida"><i></i><span></span></div><div class="pb sta"><i></i></div><div class="pb2"><div class="pb pesp"><i></i></div><div class="pb pevo"><i></i></div></div><div class="orbes">${orbes}</div>`;
   }
   el.querySelector('.vida i').style.width = Math.max(0, p.muerto ? 0 : p.vida / p.max * 100) + '%';
@@ -1601,7 +1640,7 @@ function cuadro(ahora) {
   const dt = Math.min(.05, (ahora - antes) / 1000); antes = ahora;
   if (!soyHost && ultimaFoto) S.usarCajas(ultimaFoto.cajas);
   if (!soyHost && pred && ultimaFoto?.jug[pid] && !ultimaFoto.jug[pid].muerto) { const yo = { ...ultimaFoto.jug[pid], x: pred.x, y: pred.y }; S.mover(yo, miEntrada.mx, miEntrada.my, dt); pred.x = yo.x; pred.y = yo.y; }
-  if (document.querySelector('#menu:not(.oculto), #inicial:not(.oculto)')) animarMenu(ahora / 1000);
+  if (document.querySelector('#menu:not(.oculto), #inicial:not(.oculto), #fusiones:not(.oculto)')) animarMenu(ahora / 1000);
   else dibujar();
   requestAnimationFrame(cuadro);
 }
@@ -1619,7 +1658,7 @@ function usarCuenta(c) {
 }
 async function rpcCuenta(fn, args) {
   try { const { data, error } = await SB.rpc(fn, { p_token: token, ...args }); if (error || !data) { aviso('No se pudo, intenta otra vez'); return null; }
-    if (data.error) { aviso({ monedas: '🪙 No te alcanzan las monedas', sesion: 'Vuelve a entrar con WhatsApp', ya: 'Ya la tienes', max: 'Ya está al máximo' }[data.error] || 'No se pudo'); if (data.error === 'sesion') mostrarLogin(); return null; }
+    if (data.error) { aviso({ monedas: '🪙 No te alcanzan las monedas', sesion: 'Vuelve a entrar con WhatsApp', ya: 'Ya la tienes', max: 'Ya está al máximo', faltan: 'Te falta una de las dos criaturas', receta: 'Esas dos no se pueden mezclar' }[data.error] || 'No se pudo'); if (data.error === 'sesion') mostrarLogin(); return null; }
     usarCuenta(data); if ($('mejoras') && !$('mejoras').classList.contains('oculto')) pintarMejoras(); return data; } catch { aviso('Sin conexión'); return null; }
 }
 async function cargarCuenta() { try { const { data } = await SB.rpc('pvp_yo', { p_token: token }); if (data) { usarCuenta(data); return true; } } catch {} return false; }
