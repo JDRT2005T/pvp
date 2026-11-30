@@ -137,7 +137,7 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 .bot .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000a var(--p,0%),transparent 0)}
 .bot .ic{position:relative;z-index:1;width:46%;height:46%;display:flex;align-items:center;justify-content:center;transition:opacity .15s}
 .bot .ic svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000a)}
-.bot .t{position:relative;z-index:1;text-align:center;line-height:1;font:900 9px Nunito;padding:0 3px;margin-top:2px;opacity:.92;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bot .t{position:relative;z-index:1;text-align:center;line-height:1;font:900 8px Nunito;padding:0 4px;margin-top:1px;opacity:.92;max-width:96%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .bot .s{position:absolute;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;font:400 20px 'Lilita One',cursive;text-shadow:0 2px 2px #000}
 .bot.enfria .ic{opacity:.25}
 .bot.listo{animation:latido 1s ease-in-out infinite}
@@ -160,7 +160,7 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 <div id="hud" class="oculto"><div id="duelo"><div class="panel" id="panel0"></div><div><div id="relojDuelo">3:00</div><div id="pisoNombre"></div></div><div class="panel der" id="panel1"></div></div><div id="mio"><div class="anillo"><div><span id="miNivel">1</span><small>FORMA</small></div></div><div class="info"><span id="miNombre"></span><small id="miKos"></small></div><div id="barras"><div class="barra vida"><i></i><span>❤️ VIDA</span></div><div class="barra esp"><i></i><span>⚡ ESPECIAL</span></div><div class="barra evo"><i></i><span>✨ EVOLUCIÓN</span></div></div></div><div id="reloj"></div><div id="marcador"></div><div id="feed"></div><div id="grande"></div><div id="combo"></div><div id="muerto"></div></div>
 <div id="controles" class="oculto"><div id="palanca"><i></i></div></div>
 <div id="elegir" class="oculto"></div>
-<div id="ayudaPC" class="oculto">WASD moverse · Clic atacar (apunta con el mouse) · Q / E poderes · R especial · Espacio o Shift: dash</div>
+<div id="ayudaPC" class="oculto">WASD moverse · Clic atacar · Q / E poderes · R especial · Espacio saltar · Shift esquivar · F bloquear</div>
 <div id="lobby" class="oculto"></div>
 
 <div id="login" class="capa oculto"><div class="tarjeta" style="text-align:center">
@@ -547,7 +547,7 @@ function conectar() {
   red = SB.channel('criaturas-' + sala, { config: { broadcast: { self: false }, presence: { key: pid } } });
   red.on('presence', { event: 'sync' }, () => { elegirHost(); if (soyHost) sincronizarJugadores(); pintarLobby(); })
     .on('broadcast', { event: 'st' }, ({ payload }) => { if (!soyHost) recibirFoto(payload); })
-    .on('broadcast', { event: 'in' }, ({ payload }) => { if (!soyHost) return; const e = entradas[payload.pid] ||= { mx: 0, my: 0, acc: [] }; e.mx = payload.mx; e.my = payload.my; e.apunta = payload.ap || null; e.acc.push(...(payload.acc || []).slice(0, 4)); })
+    .on('broadcast', { event: 'in' }, ({ payload }) => { if (!soyHost) return; const e = entradas[payload.pid] ||= { mx: 0, my: 0, acc: [] }; e.mx = payload.mx; e.my = payload.my; e.bloq = !!payload.bl; e.apunta = payload.ap || null; e.acc.push(...(payload.acc || []).slice(0, 4)); })
     .on('broadcast', { event: 'cmd' }, ({ payload }) => { if (soyHost) comando(payload); })
     .subscribe(s => { if (s === 'SUBSCRIBED') actualizarPresencia(); });
 }
@@ -606,7 +606,7 @@ setInterval(() => {
   for (const p of Object.values(mundo.jug)) {
     if (p.salvaje) continue;
     if (p.bot) ent[p.id] = S.pensarBot(mundo, p);
-    else if (p.id === pid) { ent[pid] = { mx: miEntrada.mx, my: miEntrada.my, acc: miEntrada.acc, apunta: miEntrada.apunta }; miEntrada.acc = []; }
+    else if (p.id === pid) { ent[pid] = { mx: miEntrada.mx, my: miEntrada.my, acc: miEntrada.acc, apunta: miEntrada.apunta, bloq: miEntrada.bloq }; miEntrada.acc = []; }
     else { const e = entradas[p.id]; if (e) { ent[p.id] = { mx: e.mx, my: e.my, acc: e.acc, apunta: e.apunta }; e.acc = []; } }
   }
   const antes = mundo.fase;
@@ -661,7 +661,7 @@ function vista() {
 
 // ---------- controles ----------
 const tactil = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
-const miEntrada = { mx: 0, my: 0, acc: [], apunta: null };   // apunta: mientras mantienes un rayo, hacia dónde lo mueves
+const miEntrada = { mx: 0, my: 0, acc: [], apunta: null, bloq: false };   // apunta: mientras mantienes un rayo, hacia dónde lo mueves
 // íconos blancos (de línea) según el tipo de ataque
 const ICONOS = {
   golpe: '<path d="M5 19 19 5M9 21 21 9M3 15 15 3"/>',
@@ -683,17 +683,19 @@ const ICONOS = {
   cura: '<path d="M12 5v14M5 12h14"/>',
   linea: '<path d="M3 21 21 3M14 3h7v7"/>',
   esquiva: '<path d="M3 12h13M11 6l6 6-6 6M21 4v16"/>',
+  saltar: '<path d="M5 12l7-7 7 7M5 19l7-7 7 7"/>',
+  bloquear: '<path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="M8 12l3 3 5-6"/>',
   especial: '<path d="M12 2l3 7 7 .6-5.3 4.6L18.4 22 12 18l-6.4 4 1.7-7.8L2 9.6 9 9z"/>',
 };
 const icono = n => `<svg viewBox="0 0 24 24">${ICONOS[n] || ICONOS.golpe}</svg>`;
-const iconoAtaque = (k, s) => k === 'dash' ? icono('esquiva') : k === 'def' ? icono('especial') : !s ? icono('golpe') : (s.t === 'dash' && s.corto) ? icono('golpe') : icono(s.t);
-const BOTONES = [{ k: 'b', r: 46 }, { k: 's1', r: 35 }, { k: 's2', r: 35 }, { k: 'def', r: 38 }, { k: 'dash', r: 30 }];
+const iconoAtaque = (k, s) => k === 'salto' ? icono('saltar') : k === 'bloq' ? icono('bloquear') : k === 'dash' ? icono('esquiva') : k === 'def' ? icono('especial') : !s ? icono('golpe') : (s.t === 'dash' && s.corto) ? icono('golpe') : icono(s.t);
+const BOTONES = [{ k: 'salto', r: 42 }, { k: 'b', r: 38 }, { k: 'bloq', r: 30 }, { k: 'dash', r: 29 }, { k: 's1', r: 33 }, { k: 's2', r: 33 }, { k: 'def', r: 34 }];
 const ctrl = $('controles');
 for (const b of BOTONES) { const d = document.createElement('div'); d.className = 'bot'; d.dataset.k = b.k; d.innerHTML = '<div class="cd"></div><div class="ic"></div><div class="t"></div><div class="s"></div>'; ctrl.appendChild(d); b.el = d; }
 function ubicarBotones() {
   const W = innerWidth, H = innerHeight, f = Math.min(W, H) < 420 ? .9 : 1.05;
-  const cx = W - 86 * f - 6, cy = H - 90 * f - 6;
-  const pos = { b: [cx, cy], s1: [cx - 98 * f, cy + 20 * f], s2: [cx - 66 * f, cy - 82 * f], def: [cx + 16 * f, cy - 112 * f], dash: [cx - 170 * f, cy + 32 * f] };
+  const cx = W - 50 * f - 8, cy = H - 50 * f - 8;
+  const pos = { salto: [cx, cy], b: [cx - 90 * f, cy - 70 * f], bloq: [cx + 4 * f, cy - 94 * f], dash: [cx - 96 * f, cy + 12 * f], s1: [cx - 176 * f, cy + 8 * f], s2: [cx - 172 * f, cy - 86 * f], def: [cx - 92 * f, cy - 158 * f] };
   for (const b of BOTONES) { const r = b.r * f, [x, y] = pos[b.k]; Object.assign(b.el.style, { width: r * 2 + 'px', height: r * 2 + 'px', left: x - r + 'px', top: y - r + 'px' }); }
 }
 ubicarBotones(); addEventListener('resize', () => { ajustar(); ubicarBotones(); });
@@ -701,7 +703,9 @@ let palanca = null, apuntando = null; const toques = new Map();
 ctrl.addEventListener('pointerdown', e => {
   const btn = e.target.closest('.bot');
   if (btn) {
-    const B = BOTONES.find(b => b.el === btn), yo = vista()?.jug[pid], sAt = yo && B.k !== 'dash' ? S.ataque(yo, B.k) : null;
+    const B = BOTONES.find(b => b.el === btn), yo = vista()?.jug[pid], sAt = yo && !['dash', 'salto', 'bloq'].includes(B.k) ? S.ataque(yo, B.k) : null;
+    if (B.k === 'salto') { accion('salto', {}); e.preventDefault(); return; }
+    if (B.k === 'bloq') { toques.set(e.pointerId, { tipo: 'bloq', B }); ctrl.setPointerCapture(e.pointerId); miEntrada.bloq = true; e.preventDefault(); return; }
     const t = { tipo: 'btn', B, x0: e.clientX, y0: e.clientY, ax: 0, ay: 0, movio: false, mantener: !!sAt?.mantener };
     toques.set(e.pointerId, t); ctrl.setPointerCapture(e.pointerId); e.preventDefault();
     if (t.mantener) { accion(B.k, { auto: true }); miEntrada.apunta = haciaRival(); t.disparado = true; }
@@ -717,7 +721,7 @@ ctrl.addEventListener('pointermove', e => {
     if (d > m) { dx = dx / d * m; dy = dy / d * m; }
     $('palanca').querySelector('i').style.transform = `translate(${dx}px,${dy}px)`;
     miEntrada.mx = dx / m; miEntrada.my = dy / m;
-  } else {
+  } else if (t.tipo === 'btn') {
     const dx = e.clientX - t.x0, dy = e.clientY - t.y0, d = Math.hypot(dx, dy);
     if (d > 14) t.movio = true;
     // la pantalla está "acostada": lo que arrastras hacia arriba es más lejos en el piso
@@ -727,6 +731,7 @@ ctrl.addEventListener('pointermove', e => {
 const soltar = e => {
   const t = toques.get(e.pointerId); if (!t) return; toques.delete(e.pointerId);
   if (t.tipo === 'pal') { palanca = null; miEntrada.mx = miEntrada.my = 0; $('palanca').style.display = 'none'; $('palanca').querySelector('i').style.transform = ''; }
+  else if (t.tipo === 'bloq') miEntrada.bloq = false;
   else if (t.B.k === 'dash') accion('dash', { ax: miEntrada.mx, ay: miEntrada.my });
   else if (t.mantener) { accion('soltar', {}); miEntrada.apunta = null; }
   else { accion(t.B.k, t.movio ? { ax: t.ax, ay: t.ay } : { auto: true }); if (apuntando === t) apuntando = null; }
@@ -753,11 +758,13 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); teclas.add(k); teclasAEntrada();
   const mapa = { q: 's1', e: 's2', r: 'def' };
   if (mapa[k] && !e.repeat) { accion(mapa[k], apuntarRaton(mapa[k])); const yo = vista()?.jug[pid]; if (yo && S.ataque(yo, mapa[k])?.mantener) teclaMantenida = mapa[k]; }
-  if ((k === ' ' || k === 'shift') && !e.repeat) accion('dash', { ax: miEntrada.mx, ay: miEntrada.my });
+  if (k === 'shift' && !e.repeat) accion('dash', { ax: miEntrada.mx, ay: miEntrada.my });
+  if (k === ' ' && !e.repeat) accion('salto', {});
+  if (k === 'f') miEntrada.bloq = true;
   if ((k === '1' || k === '2') && cartas) elegirCarta(k === '1' ? 'a' : 'b');
 });
 let teclaMantenida = null;
-addEventListener('keyup', e => { const k = e.key.toLowerCase(); teclas.delete(k); teclasAEntrada(); if (teclaMantenida && ({ q: 's1', e: 's2' })[k] === teclaMantenida) { accion('soltar', {}); teclaMantenida = null; miEntrada.apunta = null; } });
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); teclas.delete(k); if (k === 'f') miEntrada.bloq = false; teclasAEntrada(); if (teclaMantenida && ({ q: 's1', e: 's2' })[k] === teclaMantenida) { accion('soltar', {}); teclaMantenida = null; miEntrada.apunta = null; } });
 function teclasAEntrada() {
   if (tactil) return;
   miEntrada.mx = (teclas.has('d') || teclas.has('arrowright') ? 1 : 0) - (teclas.has('a') || teclas.has('arrowleft') ? 1 : 0);
@@ -776,9 +783,9 @@ let ultEnviado = '';
 setInterval(() => {
   if (soyHost || !red || !conectado()) return;
   // los botones y la palanca viajan juntos 10 veces por segundo (así no nos pasamos del límite de mensajes)
-  const s = miEntrada.mx.toFixed(2) + miEntrada.my.toFixed(2);
+  const s = miEntrada.mx.toFixed(2) + miEntrada.my.toFixed(2) + (miEntrada.bloq ? 'B' : '');
   if (s === ultEnviado && s === '0.000.00' && !miEntrada.acc.length && !miEntrada.apunta) return;
-  ultEnviado = s; red.send({ type: 'broadcast', event: 'in', payload: { pid, mx: +miEntrada.mx.toFixed(2), my: +miEntrada.my.toFixed(2), acc: miEntrada.acc.splice(0, 4), ap: miEntrada.apunta && miEntrada.apunta.map(v => Math.round(v * 100) / 100) } });
+  ultEnviado = s; red.send({ type: 'broadcast', event: 'in', payload: { pid, mx: +miEntrada.mx.toFixed(2), my: +miEntrada.my.toFixed(2), acc: miEntrada.acc.splice(0, 4), bl: miEntrada.bloq ? 1 : undefined, ap: miEntrada.apunta && miEntrada.apunta.map(v => Math.round(v * 100) / 100) } });
 }, 1000 / 10);
 
 // ---------- escoger ataque nuevo (cartas) ----------
@@ -1006,6 +1013,9 @@ function efectos(evs, v) {
     else if (e.t === 'ya') grande(v?.set > 1 ? `RONDA ${v.set}` : '¡A PELEAR!', v?.set > 1 ? '¡A pelear!' : '', '#ffb23d', 900);
     else if (e.t === 'atrapa') { const p = J(e.id); if (p) { efecto('nombre', { id: e.id, n: '¡ATRAPADO!', color: col(e.e) || '#fff' }, 1.1); particula(e.x, e.y, 20, (ESPECIES[e.e] || ESPECIES.roca).color, 18, 200, .6, 5); cam.temblor = Math.max(cam.temblor, 6); } }
     else if (e.t === 'vuela') { const p = J(e.id); if (p) { efecto('nombre', { id: e.id, n: '¡POR LOS AIRES!', color: '#ffffff' }, 1); particula(p.x, p.y, 10, '#ffffff', 14, 260, .5, 5); } }
+    else if (e.t === 'bloqueo') { const p = J(e.id); if (p) { particula(p.x + Math.cos(p.dir || 0) * 30, p.y + Math.sin(p.dir || 0) * 30, 24, '#c8ffd8', 8, 180, .3, 4); } }
+    else if (e.t === 'rompe') { const p = J(e.id); if (p) { efecto('nombre', { id: e.id, n: '¡GUARDIA ROTA!', color: '#ff6a6a' }, 1.1); particula(p.x, p.y, 30, '#7dffa0', 16, 260, .5, 5); cam.temblor = Math.max(cam.temblor, 8); } }
+    else if (e.t === 'brinca') particula(e.x, e.y, 4, '#d8c9a8', 8, 120, .35, 5);
     else if (e.t === 'trampaPuesta') particula(e.x, e.y, 6, (ESPECIES[e.e] || ESPECIES.roca).color, 8, 120, .4, 4);
     else if (e.t === 'ronda') { const g = v?.jug?.[e.ganador]; const yoGane = e.ganador === pid, m = e.marcador || {}, ids = Object.keys(m); grande(yoGane ? '¡GANASTE LA RONDA!' : `Ronda para ${esc(g?.nombre || '?')}`, ids.map(id => `${esc(v?.jug?.[id]?.nombre || '?')} ${m[id]}`).join('  ·  ') + `  (gana el primero en ${S.RONDAS_GANAR})`, yoGane ? '#ffd24a' : '#9fd0ff', 2600); }
     else if (e.t === 'fin' && !finPendiente) { finPendiente = true; setTimeout(() => { finPendiente = false; mostrarFinal(); }, 900); }
@@ -1509,6 +1519,12 @@ function dibujarJugador(p, t) {
   const vel = Math.hypot(p.x - u.x, p.y - u.y); u.mov += ((vel > .4 ? 1 : 0) - u.mov) * .2; u.x = p.x; u.y = p.y;
   const escondido = p.ef?.invis > 0 || (p.ef?.pasto && p.id === pid);
   const E = ESPECIES[p.especie];
+  if (p.ef?.bloq) {   // cubriéndose: un escudo verde de energía al frente
+    const [bx, by] = P(p.x, p.y), a = p.dir || 0, r = (p.r || 24) * 1.5;
+    ctx.save(); ctx.globalAlpha = .55 + Math.sin(performance.now() / 90) * .1; ctx.strokeStyle = '#7dffa0'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(bx, by - (p.z || 0) - r * .5, r, r * .8, 0, a - 1.1, a + 1.1); ctx.stroke();
+    ctx.globalAlpha = .18; ctx.fillStyle = '#7dffa0'; ctx.beginPath(); ctx.moveTo(bx, by - (p.z || 0) - r * .5); ctx.ellipse(bx, by - (p.z || 0) - r * .5, r, r * .8, 0, a - 1.1, a + 1.1); ctx.fill(); ctx.restore();
+  }
   if (p.ef?.escudo > 0) { const c = p.especie === 'planta' ? '#8bd46a' : '#9fe6ff'; ctx.fillStyle = c + '33'; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx, sy - r, r * 1.7, r * 1.6, 0, 0, 7); ctx.fill(); ctx.stroke(); }
   const dest = destellos[p.id] && performance.now() - destellos[p.id] < 700;
   ctx.save();
@@ -1604,6 +1620,15 @@ function hud(v, yo) {
     for (const B of BOTONES) {
       const el = B.el; el.style.setProperty('--c', E.color);
       const t = el.querySelector('.t'), s = el.querySelector('.s'), cd = el.querySelector('.cd');
+      if (B.k === 'salto' || B.k === 'bloq') {
+        if (el.dataset.ico !== B.k) { el.dataset.ico = B.k; el.querySelector('.ic').innerHTML = iconoAtaque(B.k); }
+        const ok = B.k === 'salto' ? (yo.sta ?? 100) >= S.SALTO.sta && !((yo.cd?.salto || 0) > .05) : (yo.sta ?? 100) > 4;
+        t.textContent = B.k === 'salto' ? 'SALTAR' : 'BLOQUEAR'; t.style.fontSize = ''; s.textContent = B.k === 'salto' && yo.cd?.salto > .05 ? yo.cd.salto.toFixed(1) : '';
+        el.classList.toggle('enfria', !!s.textContent); el.classList.toggle('bloq', !ok);
+        el.style.borderColor = B.k === 'bloq' ? (yo.ef?.bloq ? '#7dffa0' : '#7dffa077') : '#ffffff55'; el.style.setProperty('--c', B.k === 'bloq' ? '#3fbf6a66' : '#ffffff22');
+        cd.style.setProperty('--p', '0%');
+        continue;
+      }
       if (B.k === 'dash') {
         const ok = (yo.sta ?? 100) >= S.STAMINA.dash;
         if (el.dataset.ico !== 'dash') { el.dataset.ico = 'dash'; el.querySelector('.ic').innerHTML = iconoAtaque('dash'); }
