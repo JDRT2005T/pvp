@@ -370,7 +370,7 @@ function hojaAnim(nombre) {
   }
   return h.listo ? h : null;
 }
-const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2'.split(' ');   // los que ya están hechos
+const HAY = 'fuego1 fuego2 fuego3 agua1 agua2 agua3 planta1 planta2 planta3 rayo1 rayo2 rayo3'.split(' ');   // los que ya están hechos
 function sprite(nombre) {
   let s = SPRITES[nombre];
   if (!s && !HAY.includes(nombre)) {   // mientras llega la final, usa la anterior (más grande); si no hay nada, se dibuja a mano
@@ -1416,7 +1416,8 @@ function panelDuelo(n, p, v) {
   if (!p) { el.innerHTML = '<div class="pnom" style="grid-column:1/-1;opacity:.6">Esperando rival…</div>'; panelCache[n] = ''; return; }
   const E = ESPECIES[p.especie], eq = p.equipo || [p.especie];
   const orbes = eq.map((e, i) => `<span class="orbe${i < (p.idx || 0) || (i === p.idx && !p.vivos) ? ' cayo' : ''}${i === p.idx && p.vivos ? ' ahora' : ''}" title="${ESPECIES[e].nombres[0]}"></span>`).join('');
-  const clave = [p.especie, p.etapa, p.idx, p.vivos, p.nombre, p.id === pid].join('|');
+  const rk = p.especie + (p.etapa ? 2 : 1); if (!RETRATOS[rk]?.listo) retratoDe(p); const listoRet = !!RETRATOS[rk]?.listo;   // si el dibujito aún no estaba listo, se vuelve a pintar
+  const clave = [p.especie, p.etapa, p.idx, p.vivos, p.nombre, p.id === pid, listoRet].join('|');
   if (panelCache[n] !== clave) {
     panelCache[n] = clave;
     el.classList.toggle('yo', p.id === pid);

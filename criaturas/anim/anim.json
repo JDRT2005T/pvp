@@ -438,5 +438,45 @@
    ]
   ],
   "patas": 2
+ },
+ "rayo3": {
+  "w": 72,
+  "h": 72,
+  "pad": 6,
+  "filas": [
+   [
+    "quieta",
+    4
+   ],
+   [
+    "camina",
+    4
+   ],
+   [
+    "ataca",
+    3
+   ],
+   [
+    "lanzar",
+    4
+   ],
+   [
+    "agarrar",
+    4
+   ],
+   [
+    "golpeado",
+    2
+   ],
+   [
+    "saltar",
+    3
+   ],
+   [
+    "cargar",
+    4
+   ]
+  ],
+  "patas": 2
  }
 }
