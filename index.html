@@ -132,15 +132,19 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 .carta:active{transform:scale(.96)}
 @keyframes carta{from{transform:translateY(60px) rotate(-4deg);opacity:0}}
 #controles{position:fixed;inset:0;z-index:11;touch-action:none}
-.bot{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-shadow:0 1px 2px #000;border:3px solid #ffffff66;background:radial-gradient(circle at 35% 30%,#ffffff40,#ffffff12);overflow:hidden}
-.bot .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000b var(--p,0%),transparent 0)}
-.bot .t{position:relative;z-index:1;text-align:center;line-height:1;font:400 14px 'Lilita One',cursive;padding:0 4px}
-.bot .s{position:relative;z-index:1;font:900 13px Nunito}
+.bot{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-shadow:0 1px 2px #000;border:3px solid #ffffff40;background:radial-gradient(circle at 50% 35%,#4a5060d9,#1b1f29e6 70%);box-shadow:inset 0 2px 0 #ffffff26,inset 0 -3px 6px #0006,0 0 0 2px var(--c,#ffffff22),0 4px 10px #0007;overflow:hidden;transition:transform .08s ease}
+.bot:active{transform:scale(.92)}
+.bot .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000a var(--p,0%),transparent 0)}
+.bot .ic{position:relative;z-index:1;width:46%;height:46%;display:flex;align-items:center;justify-content:center;transition:opacity .15s}
+.bot .ic svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000a)}
+.bot .t{position:relative;z-index:1;text-align:center;line-height:1;font:900 9px Nunito;padding:0 3px;margin-top:2px;opacity:.92;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bot .s{position:absolute;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;font:400 20px 'Lilita One',cursive;text-shadow:0 2px 2px #000}
+.bot.enfria .ic{opacity:.25}
 .bot.listo{animation:latido 1s ease-in-out infinite}
 .bot.bloq{opacity:.55}
 @keyframes latido{50%{box-shadow:0 0 24px var(--c,#fff)}}
-#palanca{position:absolute;width:124px;height:124px;border-radius:50%;border:3px solid #ffffff50;background:#ffffff14;display:none;pointer-events:none}
-#palanca i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#ffffff66}
+#palanca{position:absolute;width:124px;height:124px;border-radius:50%;border:3px solid #ffffff38;background:radial-gradient(circle,#1b1f2966,#1b1f29aa);box-shadow:inset 0 0 12px #0008;display:none;pointer-events:none}
+#palanca i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#c9d2e0 70%);box-shadow:0 3px 8px #0009}
 #ayudaPC{position:fixed;bottom:8px;left:10px;font-size:12px;color:#ffffffaa;z-index:11;text-shadow:0 1px 2px #000;pointer-events:none}
 #aviso{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140px);background:var(--oro);color:#3a2600;font-weight:900;padding:10px 16px;border-radius:12px;z-index:40;transition:transform .35s cubic-bezier(.3,1.4,.5,1);max-width:90vw;text-align:center}
 #aviso.ver{transform:translate(-50%,0)}
@@ -161,7 +165,7 @@ input{width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--bor
 
 <div id="login" class="capa oculto"><div class="tarjeta" style="text-align:center">
   <h1>ARENA DE CRIATURAS</h1>
-  <p class="sub">Entra con tu WhatsApp: así tus criaturas, monedas y mejoras quedan guardadas aunque cambies de celular.</p>
+  <p class="sub">Entra con tu WhatsApp: así tus criaturas y monedas quedan guardadas aunque cambies de celular.</p>
   <div id="loginPaso1"><button class="btn prin" id="btnLogin" style="width:100%">📲 Entrar con WhatsApp</button></div>
   <div id="loginPaso2" class="oculto">
     <p>Toca el botón: se abre WhatsApp con un mensaje listo para el bot. <b>Solo dale enviar</b> y vuelve aquí.</p>
@@ -353,11 +357,18 @@ function criatura(c, p, x, y, t, op = {}) {
     c.restore(); c.save(); c.translate(x, y - alt);   // sin los meneos de antes: ahora se mueve el dibujo
     if (op.alpha != null) c.globalAlpha *= op.alpha;
     if (op.aura) { const g = c.createRadialGradient(0, -alto / 2, 4, 0, -alto / 2, alto); g.addColorStop(0, op.aura + '88'); g.addColorStop(1, op.aura + '00'); c.fillStyle = g; c.beginPath(); c.arc(0, -alto / 2, alto, 0, 7); c.fill(); }
-    c.scale(mira * esc, esc); c.imageSmoothingEnabled = false;
+    // todo el cuerpo se mueve: respira quieto, rebota y se inclina al correr, y la parte de arriba
+    // (cabeza, alas, capa, cola, melena) se mece con un poquito de retraso, como tela o pelo
+    const sem = (p.x || 0) * .013 + (p.id ? p.id.length : 0), corre = Math.min(1, mov);
+    const resp = Math.sin(t * 2.6 + sem) * .03 * (1 - corre);
+    const rebote = Math.abs(Math.sin(t * 9 + sem)) * 2.2 * corre;
+    c.translate(0, -rebote); c.scale(mira * esc * (1 - resp * .6), esc * (1 + resp));
+    c.imageSmoothingEnabled = false;
     const sx = col * m.w, sy = fila * m.h, dx = -m.w / 2, dy = -(m.h - m.pad);
-    c.drawImage(hj.img, sx, sy, m.w, m.h, dx, dy, m.w, m.h);
-    if (op.flash > 0) { c.globalAlpha *= op.flash; c.drawImage(hj.blanco, sx, sy, m.w, m.h, dx, dy, m.w, m.h); }
-    if (op.brillo && !p.salvaje) { c.globalAlpha = .35 + Math.sin(t * 6) * .15; c.globalCompositeOperation = 'lighter'; c.drawImage(hj.img, sx, sy, m.w, m.h, dx, dy, m.w, m.h); }
+    const onda = { amp: .5 + corre * 1.3 + (op.golpe > 0 ? 1.2 : 0), fase: t * (3 + corre * 5) + sem, ladeo: corre * .1 + (op.golpe > 0 ? .06 : 0) };
+    ondulado(c, hj.img, sx, sy, m.w, m.h, dx, dy, onda);
+    if (op.flash > 0) { c.globalAlpha *= op.flash; ondulado(c, hj.blanco, sx, sy, m.w, m.h, dx, dy, onda); }
+    if (op.brillo && !p.salvaje) { c.globalAlpha = .35 + Math.sin(t * 6) * .15; c.globalCompositeOperation = 'lighter'; ondulado(c, hj.img, sx, sy, m.w, m.h, dx, dy, onda); }
   }
   else if (spr) {
     // sprite en pixel art: respira quieto, se mece al caminar y parpadea en blanco cuando le pegan
@@ -383,6 +394,15 @@ const SPRITES = {}, HOJAS_ANIM = {};
 let ANIM = null;
 fetch('criaturas/anim/anim.json').then(r => r.json()).then(j => { ANIM = j; }).catch(() => {});
 // hojas con los cuadros de animación (criaturas/anim/*.png + anim.json)
+// dibuja el cuadro en tiras: los pies quietos y lo de arriba se mece (onda) y se inclina hacia adelante (ladeo)
+function ondulado(c, img, sx, sy, w, h, dx, dy, o) {
+  const T = 2;
+  for (let j = 0; j < h; j += T) {
+    const f = 1 - j / h, peso = f * f;   // 0 en los pies, 1 arriba
+    const off = Math.sin(o.fase - j * .22) * o.amp * peso + o.ladeo * (h - j) * .35 * f;
+    c.drawImage(img, sx, sy + j, w, T, dx + off, dy + j, w, T);
+  }
+}
 function hojaAnim(nombre) {
   if (!ANIM) return null;
   if (!ANIM[nombre]) { const prev = nombre.replace(/3$/, '2'); return prev !== nombre && ANIM[prev] ? hojaAnim(prev) : null; }
@@ -642,9 +662,34 @@ function vista() {
 // ---------- controles ----------
 const tactil = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const miEntrada = { mx: 0, my: 0, acc: [], apunta: null };   // apunta: mientras mantienes un rayo, hacia dónde lo mueves
+// íconos blancos (de línea) según el tipo de ataque
+const ICONOS = {
+  golpe: '<path d="M5 19 19 5M9 21 21 9M3 15 15 3"/>',
+  proyectil: '<circle cx="16" cy="8" r="4"/><path d="M12 12 4 20M9 9 3 15M15 15 9 21"/>',
+  haz: '<path d="M3 12h18M3 7h13M3 17h13"/><circle cx="20" cy="12" r="1.5"/>',
+  dash: '<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/>',
+  agarre: '<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V5a2 2 0 0 1 4 0v6M15 10a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-3-5a2 2 0 0 1 3-2l2 2"/>',
+  rafaga: '<path d="M4 18 12 4M9 20 17 6M14 21 20 10"/>',
+  area: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
+  nova: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',
+  salto: '<path d="M6 13l6-6 6 6M6 19l6-6 6 6"/>',
+  blink: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  cadena: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  escudo: '<path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/>',
+  invis: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M3 3l18 18"/>',
+  gancho: '<path d="M12 2v11a4 4 0 1 1-8 0M12 6h6"/>',
+  trampa: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 5v15M12 5v15M16 5v15M4 2h16"/>',
+  excavar: '<path d="M12 3v14M6 11l6 6 6-6M4 21h16"/>',
+  cura: '<path d="M12 5v14M5 12h14"/>',
+  linea: '<path d="M3 21 21 3M14 3h7v7"/>',
+  esquiva: '<path d="M3 12h13M11 6l6 6-6 6M21 4v16"/>',
+  especial: '<path d="M12 2l3 7 7 .6-5.3 4.6L18.4 22 12 18l-6.4 4 1.7-7.8L2 9.6 9 9z"/>',
+};
+const icono = n => `<svg viewBox="0 0 24 24">${ICONOS[n] || ICONOS.golpe}</svg>`;
+const iconoAtaque = (k, s) => k === 'dash' ? icono('esquiva') : k === 'def' ? icono('especial') : !s ? icono('golpe') : (s.t === 'dash' && s.corto) ? icono('golpe') : icono(s.t);
 const BOTONES = [{ k: 'b', r: 46 }, { k: 's1', r: 35 }, { k: 's2', r: 35 }, { k: 'def', r: 38 }, { k: 'dash', r: 30 }];
 const ctrl = $('controles');
-for (const b of BOTONES) { const d = document.createElement('div'); d.className = 'bot'; d.dataset.k = b.k; d.innerHTML = '<div class="cd"></div><div class="t"></div><div class="s"></div>'; ctrl.appendChild(d); b.el = d; }
+for (const b of BOTONES) { const d = document.createElement('div'); d.className = 'bot'; d.dataset.k = b.k; d.innerHTML = '<div class="cd"></div><div class="ic"></div><div class="t"></div><div class="s"></div>'; ctrl.appendChild(d); b.el = d; }
 function ubicarBotones() {
   const W = innerWidth, H = innerHeight, f = Math.min(W, H) < 420 ? .9 : 1.05;
   const cx = W - 86 * f - 6, cy = H - 90 * f - 6;
@@ -1561,21 +1606,24 @@ function hud(v, yo) {
       const t = el.querySelector('.t'), s = el.querySelector('.s'), cd = el.querySelector('.cd');
       if (B.k === 'dash') {
         const ok = (yo.sta ?? 100) >= S.STAMINA.dash;
-        t.textContent = 'DASH'; t.style.fontSize = '12px'; s.textContent = '';
+        if (el.dataset.ico !== 'dash') { el.dataset.ico = 'dash'; el.querySelector('.ic').innerHTML = iconoAtaque('dash'); }
+        t.textContent = 'DASH'; t.style.fontSize = ''; s.textContent = ''; el.classList.remove('enfria');
         cd.style.setProperty('--p', (100 - (yo.sta ?? 100)) + '%'); el.style.borderColor = ok ? '#9ff3ff' : '#ffffff44'; el.classList.toggle('bloq', !ok);
         continue;
       }
       if (B.k === 'def') {
         const bloq = false, listo = yo.def >= 100, D = S.ataque(yo, 'def');
-        t.textContent = listo ? D.nombre.split(' ')[0] : 'ESPECIAL'; t.style.fontSize = '11px';
-        s.textContent = listo ? '¡YA!' : Math.floor(yo.def) + '%';
+        if (el.dataset.ico !== 'def') { el.dataset.ico = 'def'; el.querySelector('.ic').innerHTML = iconoAtaque('def'); }
+        t.textContent = listo ? D.nombre : 'ESPECIAL'; t.style.fontSize = '';
+        s.textContent = listo ? '' : Math.floor(yo.def) + '%'; el.classList.toggle('enfria', !listo);
         cd.style.setProperty('--p', bloq ? '100%' : (100 - yo.def) + '%');
         el.classList.toggle('listo', listo); el.classList.toggle('bloq', bloq); el.style.borderColor = listo ? E.color : '#ffffff66'; el.style.background = listo ? E.color + '66' : '';
       } else {
         const sAt = S.ataque(yo, B.k), bloq = !sAt;
-        const nom = sAt ? (B.k === 'b' ? 'ATACAR' : sAt.nombre.split(' ')[0].toUpperCase()) : '🔒';
-        t.textContent = nom; t.style.fontSize = (nom.length > 9 ? 11 : nom.length > 7 ? 12 : 14) + 'px';
-        s.textContent = !bloq && yo.cd[B.k] > .05 && B.k !== 'b' ? yo.cd[B.k].toFixed(1) : '';
+        const nom = sAt ? sAt.nombre : '🔒';
+        if (sAt) { const ik = B.k + ':' + sAt.t + (sAt.corto ? 'c' : ''); if (el.dataset.ico !== ik) { el.dataset.ico = ik; el.querySelector('.ic').innerHTML = iconoAtaque(B.k, sAt); } }
+        t.textContent = nom; t.style.fontSize = '';
+        s.textContent = !bloq && yo.cd[B.k] > .05 && B.k !== 'b' ? yo.cd[B.k].toFixed(1) : ''; el.classList.toggle('enfria', !!s.textContent);
         cd.style.setProperty('--p', bloq ? '100%' : Math.min(100, yo.cd[B.k] / (sAt.cd || 1) * 100) + '%');
         el.classList.toggle('bloq', bloq); el.style.borderColor = bloq ? '#ffffff44' : E.color + (yo.cd[B.k] > 0 ? '66' : 'ee');
       }
